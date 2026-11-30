@@ -280,7 +280,7 @@ img{display:block;max-width:100%;}
 .filter.is-on{background:var(--mint-500);color:#fff;}
 .filter-add{display:inline-flex;align-items:center;gap:3px;background:#fff;border:1.2px dashed var(--line-2);color:var(--ink-2);}
 .filter-add .ic{stroke-width:2.6;color:var(--ink-3);}
-.tag-filters{margin-bottom:12px;padding-top:2px;}
+.tag-filters{margin-bottom:12px;padding-top:2px;flex-wrap:wrap;overflow:visible;}
 .tag-add-row{display:flex;gap:7px;margin:-2px 0 12px;}
 .tag-add-row .input{flex:1;min-width:0;height:42px;font-size:13.5px;}
 .tag-add-save{flex:none;height:42px;padding:0 15px;border-radius:12px;background:var(--mint-500);color:#fff;font-size:13px;font-weight:800;letter-spacing:-0.02em;}
