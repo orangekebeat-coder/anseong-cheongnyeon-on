@@ -165,5 +165,21 @@
 
 <noscript><p class="noscript">청년ON을 사용하려면 자바스크립트를 켜 주세요.</p></noscript>
 <script src="app.js"></script>
+<script>
+/* 폰에 예전 버전이 캐시로 남아 있을 때 한 번만 새로 받아온다 */
+(function () {
+  if (window.CHEONGNYEON_ON_VERSION === 'v2') return;
+  var KEY = 'cheongnyeon-on.reload';
+  try {
+    if (sessionStorage.getItem(KEY)) return;
+    sessionStorage.setItem(KEY, '1');
+  } catch (e) {}
+  if (!('caches' in window)) { location.reload(); return; }
+  caches.keys().then(function (keys) {
+    return Promise.all(keys.filter(function (k) { return k.indexOf('cheongnyeon-on') === 0; })
+      .map(function (k) { return caches.delete(k); }));
+  }).then(function () { location.reload(); }).catch(function () { location.reload(); });
+})();
+</script>
 </body>
 </html>

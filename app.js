@@ -5,6 +5,9 @@
 (function () {
   'use strict';
 
+  // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
+  window.CHEONGNYEON_ON_VERSION = 'v2';
+
   /* ────────────────────────── 1. 데이터 ────────────────────────── */
   const REGIONS = ['공도읍','안성1동','안성2동','안성3동','대덕면','미양면','보개면','서운면','양성면','원곡면','일죽면','죽산면','삼죽면','금광면','고삼면','안성 외'];
   const TAGS = ['일상','동네친구','질문'];
@@ -163,7 +166,7 @@
   }
 
   function commentBlock (p) {
-    const list = commentsOf(p.id);
+    const list = commentsOf(p);
     const tops = list.filter((c) => !c.parentId);
     let rows = '';
     tops.forEach((c) => {
