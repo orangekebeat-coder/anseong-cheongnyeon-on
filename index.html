@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="apple-touch-icon" href="icons/icon-192.png" />
 <link rel="icon" href="icons/icon-192.png" />
-<link rel="stylesheet" href="app.css?v=3" />
+<link rel="stylesheet" href="app.css?v=4" />
 </head>
 <body>
 
@@ -121,9 +121,14 @@
 
       <!-- 📢 홍보게시판 -->
       <section class="panel" data-panel="promo" id="panel-promo" aria-label="홍보게시판" hidden>
-        <div class="feed-head">
-          <h1>홍보게시판</h1>
-          <p>맛집 추천부터 사장님 혜택까지</p>
+        <div class="feed-head feed-head-row">
+          <div>
+            <h1>홍보게시판</h1>
+            <p>맛집 추천부터 사장님 혜택까지</p>
+          </div>
+          <button class="head-write" type="button" id="promo-write">
+            <svg class="ic ic-14" aria-hidden="true"><use href="#i-pencil"/></svg>글쓰기
+          </button>
         </div>
 
         <div class="filters" id="promo-filters" role="tablist" aria-label="글 구분">
@@ -164,7 +169,7 @@
 </div>
 
 <noscript><p class="noscript">청년ON을 사용하려면 자바스크립트를 켜 주세요.</p></noscript>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 <script>
 /* 폰에 예전 버전이 캐시로 남아 있을 때 한 번만 새로 받아온다 */
 (function () {

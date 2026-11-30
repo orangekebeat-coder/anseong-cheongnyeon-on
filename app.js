@@ -533,6 +533,8 @@
       t.classList.toggle('is-on', on);
       t.setAttribute('aria-selected', on ? 'true' : 'false');
     });
+    // 홍보게시판은 패널 안 글쓰기 버튼을 쓰므로 둥근 버튼은 커뮤니티에서만
+    $('#fab').hidden = tab === 'promo';
     window.scrollTo(0, 0);
   }
 
@@ -550,6 +552,7 @@
       else openComposeThread();
     });
     $('#promo-cta').addEventListener('click', () => openComposePromo('사장님 홍보'));
+    $('#promo-write').addEventListener('click', () => openComposePromo('맛집 추천'));
     $('#me-btn').addEventListener('click', openProfile);
     $('#brand').addEventListener('click', (e) => { e.preventDefault(); switchTab('threads'); });
 
