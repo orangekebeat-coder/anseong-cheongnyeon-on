@@ -6,11 +6,13 @@
   'use strict';
 
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v2';
+  window.CHEONGNYEON_ON_VERSION = 'v3';
 
   /* ────────────────────────── 1. 데이터 ────────────────────────── */
   const REGIONS = ['공도읍','안성1동','안성2동','안성3동','대덕면','미양면','보개면','서운면','양성면','원곡면','일죽면','죽산면','삼죽면','금광면','고삼면','안성 외'];
-  const TAGS = ['일상','동네친구','질문'];
+  const TAGS = ['일상','정보','같이해요','홍보해요','친구구함'];
+  const TAG_MAX_LEN = 8;      // 새 태그 한 개의 최대 글자 수
+  const TAG_MAX_CUSTOM = 12;  // 내가 추가할 수 있는 태그 개수
   const PROMO_TYPES = ['맛집 추천','사장님 홍보'];
 
   const AVA_COLORS = ['#00A870','#2F6FEB','#D9773A','#6B4EE6','#D2457F','#0E9F8A','#B98600','#4E5968'];
@@ -26,19 +28,29 @@
   /* 처음 들어와도 비어 보이지 않게 두는 예시 글 */
   const SAMPLE_THREADS = [
     {
-      id:'t1', kind:'thread', tag:'동네친구', author:'런런', region:'공도읍',
+      id:'t1', kind:'thread', tag:'같이해요', author:'런런', region:'공도읍',
       text:'퇴근하고 공도 체육공원에서 5km 천천히 뛰는데, 같이 뛰실 분 있으면 좋겠어요. 시간은 저녁 8시쯤이에요 🏃',
       ts:T0 - 32 * MIN, likes:12,
       comments:[{ id:'c1', who:'밥심', region:'공도읍', text:'저요! 다음 주부터 가능해요', ts:T0 - 20 * MIN }]
     },
     {
-      id:'t2', kind:'thread', tag:'질문', author:'라떼', region:'안성2동',
+      id:'t2', kind:'thread', tag:'정보', author:'라떼', region:'안성2동',
       text:'안성에 밤 10시까지 하는 카페 있을까요? 야근 끝나면 다 닫혀 있어서요 😢',
       ts:T0 - 74 * MIN, likes:4,
       comments:[
         { id:'c2', who:'커피콩', region:'공도읍', text:'공도 카페 온도가 9시 반까지는 해요', ts:T0 - 52 * MIN },
         { id:'c3', who:'주사위', region:'안성2동', text:'금요일만 10시까지예요!', ts:T0 - 40 * MIN, parentId:'c2' }
       ]
+    },
+    {
+      id:'t3', kind:'thread', tag:'일상', author:'달빛', region:'안성1동',
+      text:'퇴근길에 안성천 쪽으로 한 바퀴 걸었는데 벌써 겨울 바람이네요. 다들 요즘 퇴근하고 뭐 하면서 지내세요?',
+      ts:T0 - 3 * HOUR, likes:7, comments:[]
+    },
+    {
+      id:'t4', kind:'thread', tag:'친구구함', author:'콩이', region:'안성1동',
+      text:'이번 주 금요일 저녁에 시내에서 같이 영화 보실 분? 혼자 보기는 아쉬워서요. 두 분 정도면 좋겠어요 🍿',
+      ts:T0 - 6 * HOUR, likes:2, comments:[]
     }
   ];
 
@@ -60,7 +72,7 @@
   /* ────────────────────────── 2. 상태 ────────────────────────── */
   const defaultState = () => ({
     nickname:'', region:'', birth:'',
-    likes:[], comments:{}, threads:[], promos:[]
+    likes:[], comments:{}, threads:[], promos:[], customTags:[]
   });
 
   let state = defaultState();
@@ -115,6 +127,51 @@
   function ava (name, cls) {
     return '<span class="ava ' + (cls || '') + '" style="background:' + avatarColor(name) + '" aria-hidden="true">' + esc(initial(name)) + '</span>';
   }
+
+  /* ────────────────────────── 3-b. 태그 ────────────────────────── */
+  const tagKey = (t) => String(t || '').trim().toLowerCase();
+  function allTags () {
+    return TAGS.concat((state.customTags || []).filter((t) => TAGS.indexOf(t) < 0));
+  }
+  function tagCls (t) {
+    const i = TAGS.indexOf(t);
+    if (i >= 0) return 'tag-b' + i;
+    let h = 0;
+    const s = String(t);
+    for (let k = 0; k < s.length; k++) h = (h * 31 + s.charCodeAt(k)) % 997;
+    return 'tag-u' + (h % 5);
+  }
+  function tagPill (t) {
+    return '<span class="th-tag ' + tagCls(t) + '">' + esc(t) + '</span>';
+  }
+  function normalizeTag (raw) {
+    return String(raw == null ? '' : raw).replace(/^#+/, '').replace(/\s+/g, '').trim();
+  }
+  function addCustomTag (raw) {
+    const t = normalizeTag(raw);
+    if (!t) return { ok:false, msg:'태그 이름을 입력해 주세요' };
+    if (t.length > TAG_MAX_LEN) return { ok:false, msg:'태그는 ' + TAG_MAX_LEN + '자까지 쓸 수 있어요' };
+    if (!/^[0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]+$/.test(t)) return { ok:false, msg:'한글・영문・숫자만 쓸 수 있어요' };
+    if (allTags().some((x) => tagKey(x) === tagKey(t))) return { ok:false, msg:'이미 있는 태그예요' };
+    if ((state.customTags || []).length >= TAG_MAX_CUSTOM) return { ok:false, msg:'태그는 ' + TAG_MAX_CUSTOM + '개까지 추가할 수 있어요' };
+    if (!state.customTags) state.customTags = [];
+    state.customTags.push(t);
+    saveState();
+    renderTagFilters();
+    return { ok:true, tag:t };
+  }
+  function showTagAdd (row) {
+    if (!row) return;
+    row.hidden = false;
+    const input = row.querySelector('input');
+    if (input) setTimeout(() => input.focus(), 40);
+  }
+  function tagChip (t, on, extra) {
+    return '<button type="button" class="pick' + (on ? ' is-on' : '') + '" data-tag="' + esc(t) + '"' +
+      (on ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + (extra || '') + esc(t) + '</button>';
+  }
+  const TAG_ADD_CHIP = '<button type="button" class="pick pick-add" data-tag-add="1">' +
+    '<svg class="ic ic-12" aria-hidden="true"><use href="#i-plus"/></svg>태그추가</button>';
 
   /* ────────────────────────── 4. 글/댓글 ────────────────────────── */
   const allThreads = () => state.threads.concat(SAMPLE_THREADS);
@@ -198,7 +255,7 @@
           '<span class="th-region">' + esc(p.region) + '</span>' +
           '<span class="th-time">' + timeAgo(p.ts) + '</span>' +
         '</div></div>' +
-        '<span class="th-tag tag-' + esc(p.tag) + '">' + esc(p.tag) + '</span>' +
+        '<span class="th-tag-wrap">' + tagPill(p.tag) + '</span>' +
       '</div>' +
       '<p class="th-body">' + esc(p.text) + '</p>' +
       '<div class="th-acts">' + likeBtn(p) + cmBtn(p, open) + moreBtn(p) + '</div>' +
@@ -230,11 +287,25 @@
     '</article>';
   }
 
+  let threadFilter = '전체';
+  function renderTagFilters () {
+    const box = $('#tag-filters');
+    if (!box) return;
+    box.innerHTML = ['전체'].concat(allTags()).map((t) => {
+      const on = t === threadFilter;
+      return '<button class="filter' + (on ? ' is-on' : '') + '" type="button" role="tab" data-tag-filter="' + esc(t) + '" aria-selected="' + (on ? 'true' : 'false') + '">' +
+        (t === '전체' ? '전체' : '#' + esc(t)) + '</button>';
+    }).join('') + '<button class="filter filter-add" type="button" data-tag-add="1" aria-label="태그 추가">' +
+      '<svg class="ic ic-12" aria-hidden="true"><use href="#i-plus"/></svg>태그추가</button>';
+  }
   function renderThreads () {
-    const list = allThreads();
+    const all = allThreads();
+    const list = threadFilter === '전체' ? all : all.filter((p) => p.tag === threadFilter);
     $('#thread-list').innerHTML = list.length
       ? list.map(threadCard).join('')
-      : '<div class="empty"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg>아직 글이 없어요.<br />첫 글을 남겨보세요.</div>';
+      : '<div class="empty"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg>' +
+        (threadFilter === '전체' ? '아직 글이 없어요.' : '#' + esc(threadFilter) + ' 태그의 글은 아직 없어요.') +
+        '<br />첫 글을 남겨보세요.</div>';
   }
 
   let promoFilter = '전체';
@@ -252,10 +323,123 @@
     el.outerHTML = p.kind === 'thread' ? threadCard(p) : promoCard(p);
   }
 
+  /* ────────────────────────── 5-b. 안성청년소식 ────────────────────────── */
+  const NEWS_CATS = [
+    { key:'edu', label:'배움e 교육' },
+    { key:'insta', label:'시청 인스타' },
+    { key:'show', label:'공연' },
+    { key:'benefit', label:'청년혜택' }
+  ];
+  const NEWS = [
+    {
+      id:'n-edu-1', cat:'edu', emoji:'🎓', org:'안성시 평생학습', title:'안성 배움e — 평생학습 포털',
+      url:'https://www.anseong.go.kr/edu/main.do',
+      desc:'평생학습관을 비롯해 청년톡톡·주민자치센터·도서관까지 안성의 교육기관 강좌를 한 곳에서 찾아볼 수 있어요. 무료·유료, 접수중·접수예정으로 걸러 보기 편해요.',
+      meta:['온라인 콘텐츠·온라인강좌 운영','문의 031-678-6844']
+    },
+    {
+      id:'n-edu-2', cat:'edu', emoji:'📝', org:'안성 배움e', title:'수강신청 — 지금 접수중인 강좌',
+      url:'https://www.anseong.go.kr/edu/portal/edu/eduInstt/selectEduInsttWebList.do?mId=1400000000',
+      desc:'기관별 접수 상태를 바로 확인하고 신청할 수 있어요. 12월 청년톡톡 추가 편성 프로그램 모집 소식도 올라와 있어요.',
+      meta:['정규강좌 문의 031-678-5381']
+    },
+    {
+      id:'n-insta-1', cat:'insta', emoji:'📸', org:'@anseong_city', title:'안성시청 인스타그램 “안녕안성”',
+      url:'https://www.instagram.com/anseong_city/',
+      desc:'축제·공연·이벤트 소식이 가장 먼저 올라오는 안성시 공식 계정이에요. 인스타에서만 진행하는 팔로우·댓글 이벤트도 열려요.',
+      meta:['안성시 공식 계정','로그인 후 볼 수 있어요']
+    },
+    {
+      id:'n-show-1', cat:'show', emoji:'🎭', org:'안성맞춤아트홀', title:'공연·전시 전체일정 & 예매',
+      url:'https://www.anseong.go.kr/arthall/concert/list.do?mId=0202010100',
+      desc:'기획공연·전시와 대관 공연 일정을 한 번에 볼 수 있어요. 회차를 고르면 홈페이지나 인터파크에서 예매돼요.',
+      meta:['예매 문의 031-660-0666 (화~토 09~18시)','안성시민 15% 할인 (1인 4매)']
+    },
+    {
+      id:'n-show-2', cat:'show', emoji:'🎶', org:'안성맞춤아트홀', title:'송년음악회 주현미 — 가요 백년을 노래하다',
+      url:'https://www.anseong.go.kr/arthall/concert/view.do?idx=3869&mId=0202010100',
+      desc:'2026.12.19(토) 오후 5시, 안성맞춤아트홀 대공연장. R석 40,000원 · S석 30,000원 · A석 20,000원.',
+      meta:['티켓 오픈 2026.11.05 14:00 ~','관람연령 초등학생 이상']
+    },
+    {
+      id:'n-ben-1', cat:'benefit', emoji:'🌱', org:'안성청년포털', title:'안성청년포털 — 청년정책 한 곳에',
+      url:'https://www.anseong.go.kr/youth/main.do',
+      desc:'안성 청년정책·지원사업·청년소식을 모은 공식 포털이에요. 정책 캘린더에서 신청 시기를 한눈에 볼 수 있어요.',
+      meta:['대표전화 031-678-2114']
+    },
+    {
+      id:'n-ben-2', cat:'benefit', emoji:'🏠', org:'안성청년포털', title:'청년 주거지원 — 월세·보증금·이사비',
+      url:'https://www.anseong.go.kr/youth/contents.do?mId=0201030000',
+      desc:'청년월세, 주거급여 분리지급, 임차보증금 대출이자, 이사비·중개수수료 지원까지 신청기간과 방법이 정리돼 있어요.',
+      meta:['2026년 사업 기준','온라인 신청 잡아바 어플라이']
+    },
+    {
+      id:'n-ben-3', cat:'benefit', emoji:'💼', org:'안성청년포털', title:'청년 일자리·농업 지원사업',
+      url:'https://www.anseong.go.kr/youth/contents.do?mId=0201010000',
+      desc:'청년맞춤 취업옷장, 청년창업캠퍼스, 청년농업인 육성사업처럼 일자리·농업 분야 지원사업의 신청기간과 방법을 확인할 수 있어요.',
+      meta:['2026년 사업 공고 기준']
+    },
+    {
+      id:'n-ben-4', cat:'benefit', emoji:'☕', org:'청년톡톡', title:'청년문화공간 청년톡톡 — 공간·상담',
+      url:'https://www.anseong.go.kr/youth/contents.do?mId=0501000000',
+      desc:'평일 10~21시, 토요일 10~18시(공휴일 휴관). 프로그램실·공유주방·독서방 대관과 “별걸 다 들어주는 청년상담센터”를 함께 운영해요.',
+      meta:['문의 031-678-6848','대관·상담 함께 운영']
+    },
+    {
+      id:'n-ben-5', cat:'benefit', emoji:'🎨', org:'청년톡톡', title:'청년톡톡 프로그램 신청',
+      url:'https://www.anseong.go.kr/youth/talkProgram/list.do?mId=0502000000',
+      desc:'청년튜터 클래스·원데이 프로그램 신청 페이지예요. 지금은 12월 크리스마스 클래스(초콜릿·케이크·스노우볼 만들기)를 모집해요.',
+      meta:['신청기간 2026.11.20 ~ 12.06','문의 031-678-6848']
+    },
+    {
+      id:'n-ben-6', cat:'benefit', emoji:'🤝', org:'안성청년포털', title:'청년 동아리 활동지원 “끼리끼리”',
+      url:'https://www.anseong.go.kr/youth/contents.do?mId=0401000000',
+      desc:'관심사가 같은 청년들이 모인 동아리에 활동비를 지원하는 사업이에요. 모집 공고와 동아리 활동일지가 이 게시판에 올라와요.',
+      meta:['모집 공고·활동일지 게시판']
+    },
+    {
+      id:'n-ben-7', cat:'benefit', emoji:'📢', org:'안성청년포털', title:'안성시 청년소식 게시판',
+      url:'https://www.anseong.go.kr/youth/bbs/list.do?mId=0403000000',
+      desc:'청년정책·행사·모집 공고가 새로 올라오는 게시판이에요. 마감이 있는 소식은 여기서 먼저 확인하세요.',
+      meta:['새 공고 확인용']
+    }
+  ];
+
+  let newsFilter = '전체';
+  function newsCatLabel (key) {
+    const found = NEWS_CATS.filter((c) => c.key === key)[0];
+    return found ? found.label : '';
+  }
+  function newsCard (n) {
+    return '<a class="news-card" href="' + esc(n.url) + '" target="_blank" rel="noopener noreferrer" data-news="' + n.id + '">' +
+      '<div class="news-top">' +
+        '<span class="news-ic news-ic-' + n.cat + '" aria-hidden="true">' + n.emoji + '</span>' +
+        '<div class="news-main">' +
+          '<div class="news-head">' +
+            '<span class="news-cat news-cat-' + n.cat + '">' + esc(newsCatLabel(n.cat)) + '</span>' +
+            '<span class="news-org">' + esc(n.org) + '</span>' +
+          '</div>' +
+          '<h2 class="news-title">' + esc(n.title) + '</h2>' +
+        '</div>' +
+      '</div>' +
+      '<p class="news-desc">' + esc(n.desc) + '</p>' +
+      (n.meta && n.meta.length ? '<div class="news-meta">' + n.meta.map((m) => '<span>' + esc(m) + '</span>').join('') + '</div>' : '') +
+      '<span class="news-go">공식 페이지 열기<svg class="ic ic-12" aria-hidden="true"><use href="#i-external"/></svg></span>' +
+    '</a>';
+  }
+  function renderNews () {
+    const box = $('#news-list');
+    if (!box) return;
+    const list = newsFilter === '전체' ? NEWS : NEWS.filter((n) => n.cat === newsFilter);
+    box.innerHTML = list.map(newsCard).join('');
+  }
+
   function renderAll () {
     renderMe();
+    renderTagFilters();
     renderThreads();
     renderPromos();
+    renderNews();
   }
 
   /* ────────────────────────── 6. 토스트 / 시트 ────────────────────────── */
@@ -306,9 +490,13 @@
       title: '글쓰기',
       sub: '안성 청년들과 가볍게 나눠요',
       body:
-        '<div class="form-field"><span class="form-label">태그</span><div class="pick-chips" data-pick="tag">' +
-          TAGS.map((t) => '<button type="button" class="pick' + (t === tag ? ' is-on' : '') + '" data-val="' + esc(t) + '">' + esc(t) + '</button>').join('') +
-        '</div></div>' +
+        '<div class="form-field"><span class="form-label">태그</span>' +
+          '<div class="pick-chips" id="th-tags"></div>' +
+          '<div class="tag-add-row" id="th-tag-add" hidden>' +
+            '<input class="input" id="th-tag-input" type="text" maxlength="8" placeholder="새 태그 (최대 8자, 띄어쓰기 없이)" aria-label="새 태그 이름" />' +
+            '<button class="tag-add-save" type="button" id="th-tag-save">추가</button>' +
+          '</div>' +
+        '</div>' +
         '<div class="form-field"><label class="form-label" for="th-text">내용</label>' +
           '<textarea class="textarea textarea-lg" id="th-text" maxlength="300" placeholder="안성에서 있었던 일, 궁금한 것, 같이 하고 싶은 것 무엇이든 좋아요."></textarea>' +
           '<span class="count" id="th-count">0/300</span></div>' +
@@ -319,11 +507,31 @@
         const cnt = $('#th-count');
         setTimeout(() => ta.focus(), 260);
         ta.addEventListener('input', () => { cnt.textContent = ta.value.length + '/300'; });
-        wrap.querySelectorAll('[data-pick] .pick').forEach((b) => b.addEventListener('click', () => {
-          wrap.querySelectorAll('[data-pick] .pick').forEach((x) => x.classList.remove('is-on'));
-          b.classList.add('is-on');
-          tag = b.dataset.val;
-        }));
+        const tagBox = $('#th-tags');
+        const drawTags = () => {
+          tagBox.innerHTML = allTags().map((t) => tagChip(t, t === tag)).join('') + TAG_ADD_CHIP;
+        };
+        drawTags();
+        const saveNewTag = () => {
+          const res = addCustomTag($('#th-tag-input').value);
+          if (!res.ok) { toast(res.msg); return; }
+          tag = res.tag;
+          $('#th-tag-input').value = '';
+          $('#th-tag-add').hidden = true;
+          drawTags();
+          toast('#' + esc(res.tag) + ' 태그를 추가했어요');
+        };
+        tagBox.addEventListener('click', (e) => {
+          if (e.target.closest('[data-tag-add]')) { showTagAdd($('#th-tag-add')); return; }
+          const b = e.target.closest('[data-tag]');
+          if (!b) return;
+          tag = b.dataset.tag;
+          drawTags();
+        });
+        $('#th-tag-save').addEventListener('click', saveNewTag);
+        $('#th-tag-input').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); saveNewTag(); }
+        });
         $('#th-submit').addEventListener('click', () => {
           const text = ta.value.trim();
           if (text.length < 2) { toast('내용을 조금만 더 적어주세요'); ta.focus(); return; }
@@ -334,7 +542,8 @@
           });
           saveState();
           closeOverlay();
-          switchTab('threads');
+          threadFilter = '전체';
+          renderTagFilters();
           renderThreads();
           window.scrollTo(0, 0);
           toast('글을 올렸어요');
@@ -533,8 +742,8 @@
       t.classList.toggle('is-on', on);
       t.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    // 홍보게시판은 패널 안 글쓰기 버튼을 쓰므로 둥근 버튼은 커뮤니티에서만
-    $('#fab').hidden = tab === 'promo';
+    // 홍보게시판·안성청년소식은 패널 안 버튼을 쓰므로 둥근 글쓰기 버튼은 커뮤니티에서만
+    $('#fab').hidden = tab !== 'threads';
     window.scrollTo(0, 0);
   }
 
@@ -567,6 +776,45 @@
         x.setAttribute('aria-selected', on ? 'true' : 'false');
       });
       renderPromos();
+    });
+
+    // 커뮤니티 태그 필터 + 태그추가
+    $('#tag-filters').addEventListener('click', (e) => {
+      if (e.target.closest('[data-tag-add]')) { showTagAdd($('#tag-add-row')); return; }
+      const b = e.target.closest('[data-tag-filter]');
+      if (!b) return;
+      threadFilter = b.dataset.tagFilter;
+      $('#tag-add-row').hidden = true;
+      renderTagFilters();
+      renderThreads();
+    });
+    const saveFilterTag = () => {
+      const res = addCustomTag($('#tag-add-input').value);
+      if (!res.ok) { toast(res.msg); return; }
+      threadFilter = res.tag;
+      $('#tag-add-input').value = '';
+      $('#tag-add-row').hidden = true;
+      renderTagFilters();
+      renderThreads();
+      toast('#' + esc(res.tag) + ' 태그를 추가했어요');
+    };
+    $('#tag-add-save').addEventListener('click', saveFilterTag);
+    $('#tag-add-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); saveFilterTag(); }
+    });
+
+    // 안성청년소식 카테고리 필터
+    $('#news-filters').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-news-filter]');
+      if (!b) return;
+      newsFilter = b.dataset.newsFilter;
+      $$('#news-filters .filter').forEach((x) => {
+        const on = x === b;
+        x.classList.toggle('is-on', on);
+        x.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      renderNews();
+      window.scrollTo(0, 0);
     });
 
     // 글 안의 동작 위임
