@@ -10,5 +10,17 @@
 </head>
 <body>
 <iframe src="./index.html?v=3" title="청년ON 미리보기"></iframe>
+<script>
+  // 폰 브라우저처럼 스크롤바를 보이지 않게 (미리보기 전용)
+  var f = document.querySelector('iframe');
+  f.addEventListener('load', function () {
+    try {
+      var d = f.contentDocument;
+      var s = d.createElement('style');
+      s.textContent = 'html{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar{width:0;height:0}';
+      d.head.appendChild(s);
+    } catch (e) {}
+  });
+</script>
 </body>
 </html>
