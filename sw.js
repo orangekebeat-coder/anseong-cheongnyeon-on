@@ -1,6 +1,6 @@
-/* 청년ON 서비스 워커 — 정적 자산 캐시 우선 */
-const CACHE = 'cheongnyeon-on-v1';
-const ASSETS = [
+/* 청년ON 서비스 워커 — HTML/JS/CSS는 네트워크 우선(새 버전이 바로 보이게) */
+const CACHE = 'cheongnyeon-on-v2';
+const CORE = [
   './',
   './index.html',
   './app.css',
@@ -12,17 +12,22 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
+
+function isAppShell (url) {
+  return url.pathname.endsWith('/') ||
+    /\.(html|css|js|webmanifest)$/.test(url.pathname);
+}
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -31,13 +36,21 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  if (req.mode === 'navigate') {
+  // 앱 화면/코드: 네트워크 먼저, 실패하면 캐시
+  if (req.mode === 'navigate' || isAppShell(url)) {
     event.respondWith(
-      fetch(req).catch(() => caches.match('./index.html'))
+      fetch(req, { cache: 'no-store' })
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
+          return res;
+        })
+        .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
     );
     return;
   }
 
+  // 아이콘 등 나머지: 캐시 먼저
   event.respondWith(
     caches.match(req).then((hit) => {
       if (hit) return hit;
