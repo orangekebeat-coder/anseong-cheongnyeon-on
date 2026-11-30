@@ -1,5 +1,5 @@
 /* ============================================================
-   청년ON — 안성 청년 커뮤니티 PWA
+   안성청년ON — 안성 청년 커뮤니티 PWA
    스레드 커뮤니티 + 홍보게시판 (심플 버전)
    ============================================================ */
 
@@ -166,7 +166,7 @@ img{display:block;max-width:100%;}
   backdrop-filter:saturate(180%) blur(14px);
   border-bottom:1px solid rgba(238,241,244,.9);
 }
-.brand{font-size:21px;font-weight:900;letter-spacing:-0.055em;color:var(--ink);}
+.brand{font-size:19.5px;font-weight:900;letter-spacing:-0.055em;color:var(--ink);white-space:nowrap;}
 .brand span{color:var(--mint-500);}
 .me{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 10px 0 5px;border-radius:999px;background:var(--bg-soft);transition:transform .12s ease;}
 .me:active{transform:scale(.97);}
@@ -345,6 +345,75 @@ img{display:block;max-width:100%;}
 .news-foot{display:flex;align-items:center;gap:4px;margin-top:16px;padding-bottom:4px;font-size:11px;color:var(--ink-4);font-weight:500;line-height:1.5;}
 .news-foot .ic{flex:none;}
 
+/* ───────────── 일자리 ───────────── */
+.official{
+  background:linear-gradient(180deg,#F6FAFF 0%,#FFFFFF 60%);
+  border:1px solid #E4EDF9;border-radius:20px;
+  padding:15px 14px 12px;margin-bottom:20px;
+}
+.official-head{padding:0 2px;}
+.official-badge{display:inline-flex;align-items:center;height:21px;padding:0 7px;border-radius:6px;background:#EAF2FF;color:#2F6FEB;font-size:10.5px;font-weight:800;letter-spacing:-0.01em;}
+.official-title{margin-top:7px;font-size:16px;font-weight:900;letter-spacing:-0.042em;line-height:1.34;color:var(--ink);}
+.official-sub{margin-top:3px;font-size:11.5px;color:var(--ink-3);font-weight:500;letter-spacing:-0.02em;}
+.official-list{display:flex;flex-direction:column;gap:8px;margin-top:12px;}
+.of-card{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 12px;box-shadow:0 1px 2px rgba(17,24,39,.02);transition:transform .12s ease;}
+.of-card:active{transform:scale(.99);}
+.of-top{display:flex;align-items:flex-start;gap:9px;}
+.of-ic{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none;background:var(--mint-50);}
+.of-ic-policy{background:#F3EDFF;}
+.of-ic-hire{background:#EAF2FF;}
+.of-main{flex:1;min-width:0;}
+.of-head{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+.of-cat{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;font-size:10px;font-weight:800;letter-spacing:-0.01em;background:var(--mint-50);color:var(--mint-700);}
+.of-cat-policy{background:#F3EDFF;color:#6B4EE6;}
+.of-cat-hire{background:#EAF2FF;color:#2F6FEB;}
+.of-org{font-size:10.5px;font-weight:700;color:var(--ink-4);letter-spacing:-0.01em;}
+.of-title{margin-top:4px;font-size:13.8px;font-weight:800;letter-spacing:-0.035em;line-height:1.35;color:var(--ink);}
+.of-desc{margin-top:6px;font-size:12.2px;line-height:1.55;color:var(--ink-2);letter-spacing:-0.02em;}
+.of-meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;}
+.of-meta span{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:6px;background:var(--bg-soft);color:var(--ink-2);font-size:10.5px;font-weight:700;letter-spacing:-0.01em;}
+.of-go{display:inline-flex;align-items:center;gap:3px;margin-top:8px;font-size:11px;font-weight:800;color:var(--mint-700);letter-spacing:-0.01em;}
+.of-go .ic{stroke-width:2.2;}
+.official-foot{display:flex;align-items:flex-start;gap:4px;margin-top:11px;padding:0 2px;font-size:10.5px;color:var(--ink-4);font-weight:500;line-height:1.5;}
+.official-foot .ic{flex:none;margin-top:2px;}
+
+.jobs-board-head{padding:2px 2px 10px;}
+.jobs-board-head h2{font-size:17px;font-weight:900;letter-spacing:-0.045em;}
+.jobs-board-head p{margin-top:3px;font-size:11.5px;color:var(--ink-3);font-weight:500;letter-spacing:-0.02em;}
+.jobs-write{
+  display:flex;align-items:center;justify-content:center;gap:5px;width:100%;height:46px;
+  border-radius:14px;background:var(--mint-50);color:var(--mint-700);
+  border:1.4px dashed var(--mint-200);font-size:13.5px;font-weight:800;letter-spacing:-0.02em;
+  margin-bottom:12px;transition:transform .12s ease, background .15s ease;
+}
+.jobs-write:active{transform:scale(.985);background:var(--mint-100);}
+.jobs-write .ic{stroke-width:2.4;}
+.jobs-filters{margin-bottom:12px;}
+.jobs-filters .filter{padding:0 12px;font-size:12.5px;}
+.job-form-row{display:flex;gap:8px;}
+.job-form-row .form-field{flex:1;min-width:0;}
+.job-form-row .input{padding:0 11px;font-size:13px;}
+.job-list{display:flex;flex-direction:column;gap:10px;}
+.job{background:#fff;border:1px solid var(--line);border-radius:18px;padding:13px 14px 6px;box-shadow:var(--shadow);}
+.job.is-mine{border-color:#CFEDE1;}
+.job-top{display:flex;align-items:center;gap:5px;}
+.job-type{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:7px;font-size:11px;font-weight:800;letter-spacing:-0.01em;flex:none;}
+.type-hire{background:var(--mint-50);color:var(--mint-700);}
+.type-seek{background:#EAF2FF;color:#2F6FEB;}
+.job-region{display:inline-flex;align-items:center;gap:2px;height:19px;padding:0 6px;border-radius:6px;background:var(--bg-soft);color:var(--ink-3);font-size:10.5px;font-weight:700;letter-spacing:-0.02em;flex:none;}
+.job-region .ic{width:10px;height:10px;}
+.job-time{margin-left:auto;font-size:11px;color:var(--ink-4);font-weight:500;white-space:nowrap;}
+.job-title{margin-top:9px;font-size:15px;font-weight:800;letter-spacing:-0.035em;line-height:1.38;color:var(--ink);word-break:break-word;}
+.job-cond{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;}
+.job-cond span{display:inline-flex;align-items:center;gap:3px;height:25px;padding:0 8px;border-radius:7px;background:#F3F7FF;color:#2F6FEB;font-size:11.5px;font-weight:800;letter-spacing:-0.01em;}
+.job-cond span .ic{width:11px;height:11px;stroke-width:2.2;}
+.job-cond .job-pay{background:var(--mint-50);color:var(--mint-700);}
+.job-body{margin-top:8px;font-size:13px;line-height:1.55;color:var(--ink-2);letter-spacing:-0.022em;white-space:pre-wrap;word-break:break-word;}
+.job-foot{display:flex;align-items:center;gap:6px;margin-top:10px;padding:8px 0 6px;border-top:1px solid var(--line);}
+.job-author{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--ink-3);letter-spacing:-0.02em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.job .act{height:32px;font-size:12px;}
+.job-foot .acts{display:flex;align-items:center;gap:2px;margin-left:auto;}
+
 /* ───────────── FAB / 탭바 ───────────── */
 .fab{
   position:fixed;z-index:38;right:calc(50% - 215px + 16px);bottom:calc(var(--tab-h) + var(--safe-b) + 16px);
@@ -365,12 +434,12 @@ img{display:block;max-width:100%;}
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
   border-top:1px solid var(--line);
 }
-.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--ink-3);padding-top:5px;position:relative;}
-.tab .ic{width:23px;height:23px;stroke-width:1.75;}
-.tab span{font-size:10.5px;font-weight:700;letter-spacing:-0.035em;white-space:nowrap;}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--ink-3);padding-top:5px;position:relative;min-width:0;}
+.tab .ic{width:22px;height:22px;stroke-width:1.75;}
+.tab span{font-size:10px;font-weight:700;letter-spacing:-0.045em;white-space:nowrap;}
 .tab.is-on{color:var(--mint-600);}
 .tab.is-on .ic{stroke-width:2.1;}
-.tab.is-on::after{content:"";position:absolute;top:0;width:22px;height:2.5px;border-radius:0 0 4px 4px;background:var(--mint-500);}
+.tab.is-on::after{content:"";position:absolute;top:0;width:20px;height:2.5px;border-radius:0 0 4px 4px;background:var(--mint-500);}
 
 /* ───────────── 시트 ───────────── */
 .overlay-root{position:relative;z-index:80;}
@@ -427,6 +496,11 @@ img{display:block;max-width:100%;}
 
 @media (max-width:460px){
   .fab{right:16px;}
+}
+@media (max-width:380px){
+  .tab .ic{width:21px;height:21px;}
+  .tab span{font-size:9.5px;}
+  .brand{font-size:18px;}
 }
 @media (max-width:360px){
   .feed-head h1{font-size:21px;}

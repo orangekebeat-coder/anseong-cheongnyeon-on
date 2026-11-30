@@ -1,12 +1,15 @@
 /* ============================================================
-   청년ON — 안성 청년 커뮤니티 PWA · app.js
-   스레드형 커뮤니티 + 홍보게시판 (심플 버전, 바닐라 JS)
+   안성청년ON — 안성 청년 커뮤니티 PWA · app.js
+   스레드형 커뮤니티 + 홍보게시판 + 일자리 (심플 버전, 바닐라 JS)
    ============================================================ */
 (function () {
   'use strict';
 
+  // 다른 지역으로 넓힐 때는 이 브랜드 값과 REGIONS, 지역별 데이터만 바꾸면 된다
+  const BRAND = { region: '안성', name: '안성청년ON' };
+
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v3';
+  window.CHEONGNYEON_ON_VERSION = 'v4';
 
   /* ────────────────────────── 1. 데이터 ────────────────────────── */
   const REGIONS = ['공도읍','안성1동','안성2동','안성3동','대덕면','미양면','보개면','서운면','양성면','원곡면','일죽면','죽산면','삼죽면','금광면','고삼면','안성 외'];
@@ -26,6 +29,21 @@
   const T0 = Date.now();
 
   /* 처음 들어와도 비어 보이지 않게 두는 예시 글 */
+  const SAMPLE_JOBS = [
+    {
+      id:'sj1', kind:'job', type:'구인', title:'공도읍 카페 주말 알바 구합니다', region:'공도읍',
+      pay:'시급 12,000원', time:'토·일 10:00~16:00',
+      body:'주말 오전에 함께할 분을 찾아요. 음료 제조는 처음이어도 괜찮고 첫 주는 같이 하면서 알려드려요. 이력서 없이 편하게 연락 주세요.',
+      author:'온도사장', ts:T0 - 96 * MIN, likes:5, comments:[]
+    },
+    {
+      id:'sj2', kind:'job', type:'구직', title:'안성2동에서 평일 오후 단기 알바 찾아요', region:'안성2동',
+      pay:'시급 11,000원 이상', time:'평일 14:00~19:00',
+      body:'대학생이고 12월 한 달 동안 평일 오후에 일할 곳을 찾고 있어요. 카페·매장·물류 다 괜찮고 시내면 걸어서 갈 수 있어요.',
+      author:'오후반', ts:T0 - 5 * HOUR, likes:2, comments:[]
+    }
+  ];
+
   const SAMPLE_THREADS = [
     {
       id:'t1', kind:'thread', tag:'같이해요', author:'런런', region:'공도읍',
@@ -57,7 +75,7 @@
   const SAMPLE_PROMOS = [
     {
       id:'e1', kind:'promo', type:'사장님 홍보', shop:'카페 온도', region:'공도읍',
-      benefit:'청년ON 보고 오시면 아메리카노 1,500원 할인',
+      benefit:'안성청년ON 보고 오시면 아메리카노 1,500원 할인',
       body:'도보 3분 거리, 조용히 앉아 있기 좋은 카페예요. 평일은 8시까지, 주말은 9시 반까지 해요.',
       author:'카페 온도', ts:T0 - 2 * HOUR, likes:8, comments:[]
     },
@@ -72,7 +90,7 @@
   /* ────────────────────────── 2. 상태 ────────────────────────── */
   const defaultState = () => ({
     nickname:'', region:'', birth:'',
-    likes:[], comments:{}, threads:[], promos:[], customTags:[]
+    likes:[], comments:{}, threads:[], promos:[], jobs:[], customTags:[]
   });
 
   let state = defaultState();
@@ -176,7 +194,8 @@
   /* ────────────────────────── 4. 글/댓글 ────────────────────────── */
   const allThreads = () => state.threads.concat(SAMPLE_THREADS);
   const allPromos = () => state.promos.concat(SAMPLE_PROMOS);
-  const allPosts = () => allThreads().concat(allPromos());
+  const allJobs = () => state.jobs.concat(SAMPLE_JOBS);
+  const allPosts = () => allThreads().concat(allPromos()).concat(allJobs());
   const findPost = (id) => allPosts().filter((p) => p.id === id)[0] || null;
   const likesOf = (p) => (p.likes || 0) + (state.likes.indexOf(p.id) >= 0 ? 1 : 0);
   function commentsOf (p) {
@@ -316,11 +335,196 @@
       : '<div class="empty"><svg class="ic" aria-hidden="true"><use href="#i-mega"/></svg>이 구분에는 아직 글이 없어요.<br />첫 홍보글을 올려보세요.</div>';
   }
 
+  /* ────────────────────────── 5-c. 일자리 ────────────────────────── */
+  /* 공식 링크는 2026-11-30에 HTTP 200과 내용을 직접 확인한 주소만 넣는다 */
+  const JOB_LINK_CATS = { policy:'청년정책', hire:'채용', support:'지원' };
+  const JOB_LINKS = [
+    {
+      id:'jo1', cat:'policy', emoji:'💼', org:'안성청년포털',
+      title:'안성 청년 일자리·농업 지원사업',
+      url:'https://www.anseong.go.kr/youth/contents.do?mId=0201010000',
+      desc:'청년맞춤 취업옷장, 청년창업캠퍼스, 청년 내일캠프, 청년농업인 육성사업까지 신청기간과 방법이 정리돼 있어요.',
+      meta:['취업옷장 2026.1.1~12.31','온라인 신청 잡아바 어플라이']
+    },
+    {
+      id:'jo2', cat:'hire', emoji:'🏭', org:'안성시 일자리센터',
+      title:'안성 기업 민간 채용정보 (고용24 안성)',
+      url:'https://www.anseong.go.kr/findjob/contents.do?mId=0101000000',
+      desc:'안성 지역 사업체 구인공고를 회사명·마감일·급여와 함께 볼 수 있어요. 제조·생산부터 요양보호, 사무·배차까지 모여 있어요.',
+      meta:['고용24 안성 연동','문의 031-686-1753~1758']
+    },
+    {
+      id:'jo3', cat:'hire', emoji:'🏛️', org:'안성시 일자리센터',
+      title:'안성시 공공 채용공고 게시판',
+      url:'https://www.anseong.go.kr/findjob/saeol/gosiList.do?mId=0102010000&seCode=05',
+      desc:'시청·읍면동 기간제근로자, 공무직, 지방임기제공무원 공고가 올라오는 곳이에요. 접수기간이 짧은 공고가 많으니 마감일을 꼭 확인하세요.',
+      meta:['기간제·공무직·임기제','새 공고 수시 등록']
+    },
+    {
+      id:'jo4', cat:'support', emoji:'👔', org:'안성시 일자리센터',
+      title:'청년 면접 정장 무료 대여',
+      url:'https://www.anseong.go.kr/findjob/contents.do?mId=0403010000',
+      desc:'관내 거주 만 19~39세 청년과 관내 대학생에게 면접 정장을 무료로 빌려줘요. 3박 4일, 1인 연 3회까지. 구인·구직 1:1 상담과 이력서·모의면접도 같은 곳에서 해요.',
+      meta:['3박 4일 · 연 3회','문의 031-686-1753~1758']
+    },
+    {
+      id:'jo5', cat:'hire', emoji:'🔎', org:'고용24',
+      title:'고용24 지역별 채용정보 — 경기 안성',
+      url:'https://www.work24.go.kr/wk/a/b/1400/retrieveWorkRegionEmpIntroList.do',
+      desc:'전국 구인정보를 지역별로 볼 수 있어요. 경기도를 고르면 안성시를 비롯한 시·군 채용정보와 지역워크넷으로 이어져요.',
+      meta:['경기 → 안성시 선택','회원가입 후 지원 · 문의 1350']
+    },
+    {
+      id:'jo6', cat:'policy', emoji:'🎫', org:'경기청년포털',
+      title:'경기도 청년 면접수당',
+      url:'https://youth.gg.go.kr/gg/intro/youth-policy-job-test.do?articleNo=8943&mode=view',
+      desc:'경기도 거주 18~39세 청년에게 면접 1회당 5만원, 연 최대 3회 15만원을 지역화폐로 줘요. 다만 2026년 2차 모집(11월)은 예산 사정으로 운영하지 않아요.',
+      meta:['1회 5만원 · 연 최대 3회','2026년 2차 모집 미운영']
+    },
+    {
+      id:'jo7', cat:'hire', emoji:'🧭', org:'경기도일자리포털',
+      title:'잡아바 — 경기 구인·구직·채용행사',
+      url:'https://www.jobaba.net',
+      desc:'경기도와 시·군 채용정보, 채용행사, 취업 지원 프로그램을 한 곳에서 봐요. 경기도 지원사업 신청은 잡아바 어플라이에서 해요.',
+      meta:['경기 구인·구직','지원사업은 잡아바 어플라이']
+    }
+  ];
+
+  function officialCard (o) {
+    return '<a class="of-card" href="' + esc(o.url) + '" target="_blank" rel="noopener noreferrer" data-official="' + o.id + '">' +
+      '<div class="of-top">' +
+        '<span class="of-ic of-ic-' + o.cat + '" aria-hidden="true">' + o.emoji + '</span>' +
+        '<div class="of-main">' +
+          '<div class="of-head">' +
+            '<span class="of-cat of-cat-' + o.cat + '">' + esc(JOB_LINK_CATS[o.cat] || '') + '</span>' +
+            '<span class="of-org">' + esc(o.org) + '</span>' +
+          '</div>' +
+          '<h3 class="of-title">' + esc(o.title) + '</h3>' +
+        '</div>' +
+      '</div>' +
+      '<p class="of-desc">' + esc(o.desc) + '</p>' +
+      (o.meta && o.meta.length ? '<div class="of-meta">' + o.meta.map((m) => '<span>' + esc(m) + '</span>').join('') + '</div>' : '') +
+      '<span class="of-go">공식 페이지 열기<svg class="ic ic-12" aria-hidden="true"><use href="#i-external"/></svg></span>' +
+    '</a>';
+  }
+  function renderOfficialJobs () {
+    const box = $('#jobs-official-list');
+    if (!box) return;
+    box.innerHTML = JOB_LINKS.map(officialCard).join('');
+  }
+
+  const JOB_TYPES = ['구인', '구직'];
+  let jobFilter = '전체';
+
+  function jobCard (p) {
+    const open = openIds.indexOf(p.id) >= 0;
+    const hire = p.type === '구인';
+    return '<article class="job' + (p.mine ? ' is-mine' : '') + (open ? ' is-open' : '') + '" data-post="' + p.id + '">' +
+      '<div class="job-top">' +
+        '<span class="job-type ' + (hire ? 'type-hire' : 'type-seek') + '">' + esc(p.type) + '</span>' +
+        '<span class="job-region"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>' + esc(p.region) + '</span>' +
+        '<span class="job-time">' + timeAgo(p.ts) + '</span>' +
+      '</div>' +
+      '<h3 class="job-title">' + esc(p.title) + '</h3>' +
+      '<p class="job-cond">' +
+        '<span class="job-pay"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg>' + esc(p.pay || '급여 협의') + '</span>' +
+        '<span><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>' + esc(p.time || '시간 협의') + '</span>' +
+      '</p>' +
+      (p.body ? '<p class="job-body">' + esc(p.body) + '</p>' : '') +
+      '<div class="job-foot">' +
+        '<span class="job-author">' + ava(p.author, 'ava-26') + esc(p.author) + '</span>' +
+        '<span class="acts">' + likeBtn(p) + cmBtn(p, open) + moreBtn(p) + '</span>' +
+      '</div>' +
+      '<div class="th-cm">' + commentBlock(p) + '</div>' +
+    '</article>';
+  }
+
+  function renderJobs () {
+    const box = $('#job-list');
+    if (!box) return;
+    const list = allJobs().filter((p) => jobFilter === '전체' || p.type === jobFilter);
+    box.innerHTML = list.length
+      ? list.map(jobCard).join('')
+      : '<div class="empty"><svg class="ic" aria-hidden="true"><use href="#i-brief"/></svg>' +
+        (jobFilter === '전체' ? '아직 글이 없어요.' : '"' + esc(jobFilter) + '" 글은 아직 없어요.') +
+        '<br />첫 글을 남겨보세요.</div>';
+  }
+
+  function setJobFilter (f) {
+    jobFilter = f;
+    $$('#jobs-filters .filter').forEach((x) => {
+      const on = x.dataset.jobFilter === f;
+      x.classList.toggle('is-on', on);
+      x.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    renderJobs();
+  }
+
+  function openComposeJob () {
+    let type = jobFilter === '구직' ? '구직' : '구인';
+    openSheet({
+      title: '구인/구직 글쓰기',
+      sub: '동네 이웃에게 알바·직원 소식을 전해요',
+      body:
+        '<div class="form-field"><span class="form-label">구분</span><div class="pick-chips" data-pick="job-type">' +
+          JOB_TYPES.map((t) => '<button type="button" class="pick' + (t === type ? ' is-on' : '') + '" data-val="' + t + '">' +
+            (t === '구인' ? '구인 (알바·직원)' : '구직 (일 찾아요)') + '</button>').join('') +
+        '</div></div>' +
+        '<div class="form-field"><label class="form-label" for="jb-title">제목</label>' +
+          '<input class="input" id="jb-title" type="text" maxlength="40" placeholder="예) 공도읍 카페 주말 알바 구합니다" /></div>' +
+        '<div class="form-field"><label class="form-label" for="jb-region">동네</label>' +
+          '<select class="select" id="jb-region">' +
+            REGIONS.map((r) => '<option value="' + esc(r) + '"' + (r === myRegion() ? ' selected' : '') + '>' + esc(r) + '</option>').join('') +
+          '</select></div>' +
+        '<div class="job-form-row">' +
+          '<div class="form-field"><label class="form-label" for="jb-pay">시급/급여</label>' +
+            '<input class="input" id="jb-pay" type="text" maxlength="20" placeholder="예) 시급 12,000원" /></div>' +
+          '<div class="form-field"><label class="form-label" for="jb-time">근무시간</label>' +
+            '<input class="input" id="jb-time" type="text" maxlength="24" placeholder="예) 토·일 10:00~16:00" /></div>' +
+        '</div>' +
+        '<div class="form-field"><label class="form-label" for="jb-body">상세 내용</label>' +
+          '<textarea class="textarea" id="jb-body" maxlength="300" placeholder="하는 일, 조건, 연락 방법을 적어주세요."></textarea>' +
+          '<span class="count" id="jb-count">0/300</span></div>' +
+        '<p class="sheet-note"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>일자리 탭에 바로 올라가요.</p>' +
+        '<button class="btn btn-primary btn-lg" type="button" id="jb-submit">올리기</button>',
+      onMount: (wrap) => {
+        const title = $('#jb-title');
+        const body = $('#jb-body');
+        const cnt = $('#jb-count');
+        setTimeout(() => title.focus(), 260);
+        body.addEventListener('input', () => { cnt.textContent = body.value.length + '/300'; });
+        wrap.querySelectorAll('[data-pick="job-type"] .pick').forEach((b) => b.addEventListener('click', () => {
+          wrap.querySelectorAll('[data-pick="job-type"] .pick').forEach((x) => x.classList.remove('is-on'));
+          b.classList.add('is-on');
+          type = b.dataset.val;
+        }));
+        $('#jb-submit').addEventListener('click', () => {
+          const t = title.value.trim();
+          const txt = body.value.trim();
+          if (t.length < 4) { toast('제목을 조금만 더 적어주세요'); title.focus(); return; }
+          if (txt.length < 5) { toast('상세 내용을 조금만 더 적어주세요'); body.focus(); return; }
+          state.jobs.unshift({
+            id: 'uj' + Date.now(), kind: 'job', type: type, title: t,
+            region: $('#jb-region').value, pay: $('#jb-pay').value.trim(),
+            time: $('#jb-time').value.trim(), body: txt,
+            author: me(), ts: Date.now(), likes: 0, mine: true, comments: []
+          });
+          saveState();
+          closeOverlay();
+          switchTab('jobs');
+          setJobFilter('전체');
+          window.scrollTo(0, 0);
+          toast(type + ' 글을 올렸어요');
+        });
+      }
+    });
+  }
+
   function rerenderPost (id) {
     const p = findPost(id);
     const el = $('[data-post="' + id + '"]');
     if (!p || !el) return;
-    el.outerHTML = p.kind === 'thread' ? threadCard(p) : promoCard(p);
+    el.outerHTML = p.kind === 'thread' ? threadCard(p) : p.kind === 'job' ? jobCard(p) : promoCard(p);
   }
 
   /* ────────────────────────── 5-b. 안성청년소식 ────────────────────────── */
@@ -439,6 +643,8 @@
     renderTagFilters();
     renderThreads();
     renderPromos();
+    renderOfficialJobs();
+    renderJobs();
     renderNews();
   }
 
@@ -568,7 +774,7 @@
             REGIONS.map((r) => '<option value="' + esc(r) + '"' + (r === myRegion() ? ' selected' : '') + '>' + esc(r) + '</option>').join('') +
           '</select></div>' +
         '<div class="form-field"><label class="form-label" id="pr-benefit-label" for="pr-benefit">청년 혜택 한 줄</label>' +
-          '<input class="input" id="pr-benefit" type="text" maxlength="40" placeholder="예) 청년ON 보고 오시면 음료 1잔 무료" /></div>' +
+          '<input class="input" id="pr-benefit" type="text" maxlength="40" placeholder="예) ' + esc(BRAND.name) + ' 보고 오시면 음료 1잔 무료" /></div>' +
         '<div class="form-field"><label class="form-label" for="pr-body">소개글</label>' +
           '<textarea class="textarea" id="pr-body" maxlength="300" placeholder="어떤 가게인지, 어떤 점이 좋은지 알려주세요."></textarea>' +
           '<span class="count" id="pr-count">0/300</span></div>' +
@@ -582,7 +788,7 @@
         const syncLabel = () => {
           if (type === '사장님 홍보') {
             label.textContent = '청년 혜택 한 줄';
-            benefit.placeholder = '예) 청년ON 보고 오시면 음료 1잔 무료';
+            benefit.placeholder = '예) ' + BRAND.name + ' 보고 오시면 음료 1잔 무료';
           } else {
             label.textContent = '추천 포인트 한 줄';
             benefit.placeholder = '예) 웨이팅 없고 국물이 진해요';
@@ -677,6 +883,7 @@
         $('#dl-go').addEventListener('click', () => {
           state.threads = state.threads.filter((x) => x.id !== id);
           state.promos = state.promos.filter((x) => x.id !== id);
+          state.jobs = state.jobs.filter((x) => x.id !== id);
           state.likes = state.likes.filter((l) => l !== id);
           delete state.comments[id];
           openIds = openIds.filter((x) => x !== id);
@@ -685,6 +892,7 @@
           closeOverlay();
           renderThreads();
           renderPromos();
+          renderJobs();
           toast('글을 삭제했어요');
         });
       }
@@ -803,6 +1011,15 @@
       if (e.key === 'Enter') { e.preventDefault(); saveFilterTag(); }
     });
 
+    // 일자리: 글쓰기 + 구인·구직 필터
+    $('#jobs-write').addEventListener('click', openComposeJob);
+    $('#jobs-filters').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-job-filter]');
+      if (!b) return;
+      setJobFilter(b.dataset.jobFilter);
+      window.scrollTo(0, 0);
+    });
+
     // 안성청년소식 카테고리 필터
     $('#news-filters').addEventListener('click', (e) => {
       const b = e.target.closest('[data-news-filter]');
@@ -822,7 +1039,7 @@
       const act = e.target.closest('[data-act]');
       if (!act) {
         // 본문을 눌러도 댓글이 펼쳐지게
-        const body = e.target.closest('.th-body, .promo-body');
+        const body = e.target.closest('.th-body, .promo-body, .job-body');
         if (body) {
           const card = body.closest('[data-post]');
           if (card) toggleComments(card.dataset.post);
@@ -902,7 +1119,7 @@
       state.birth = $('#birth').value;
       saveState();
       enterApp();
-      toast('청년ON에 오신 걸 환영해요, <b>' + esc(state.nickname) + '</b>님');
+      toast(BRAND.name + '에 오신 걸 환영해요, <b>' + esc(state.nickname) + '</b>님');
     });
   }
 

@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>청년ON — 안성 청년 커뮤니티</title>
-<meta name="description" content="안성 청년들의 스레드 커뮤니티와 동네 홍보게시판. 청년ON" />
+<title>안성청년ON — 안성 청년 커뮤니티</title>
+<meta name="description" content="안성 청년들의 커뮤니티·홍보게시판·일자리·청년소식을 한 곳에. 안성청년ON" />
 <meta name="theme-color" content="#00A870" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<meta name="apple-mobile-web-app-title" content="청년ON" />
+<meta name="apple-mobile-web-app-title" content="안성청년ON" />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="apple-touch-icon" href="icons/icon-192.png" />
 <link rel="icon" href="icons/icon-192.png" />
-<link rel="stylesheet" href="app.css?v=5" />
+<link rel="stylesheet" href="app.css?v=6" />
 </head>
 <body>
 
@@ -38,6 +38,9 @@
   <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3.6l1.7 5 5 1.7-5 1.7-1.7 5-1.7-5-5-1.7 5-1.7z"/><path d="M18.4 16.2l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.6" r="3"/><path d="M3.4 19c0-2.9 2.5-4.8 5.6-4.8s5.6 1.9 5.6 4.8"/><circle cx="16.8" cy="9.4" r="2.4"/><path d="M15.4 14.4c2.6.2 4.6 1.9 4.6 4.2"/></symbol>
   <symbol id="i-news" viewBox="0 0 24 24"><rect x="3.6" y="5" width="16.8" height="14" rx="2.2"/><path d="M7 9.2h6.6M7 12.4h10M7 15.6h6"/></symbol>
+  <symbol id="i-brief" viewBox="0 0 24 24"><rect x="3.4" y="7.4" width="17.2" height="12.2" rx="2.4"/><path d="M9 7.4V5.8A1.8 1.8 0 0 1 10.8 4h2.4A1.8 1.8 0 0 1 15 5.8v1.6M3.4 12.4h17.2M12 11.4v3.2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l3 1.8"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.4" y="6.6" width="17.2" height="12.8" rx="2.6"/><path d="M3.4 10.6h17.2M16.4 15.2h1.8"/></symbol>
   <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4.6a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 18.6V7.4A1.4 1.4 0 0 1 5.4 6H10"/></symbol>
 </svg>
 
@@ -54,7 +57,7 @@
           <path d="M32 29c1.2-7 6.2-10.2 12-10.6-.4 6.8-4.6 11.2-12 10.6Z" fill="#fff" opacity=".82"/>
         </svg>
       </div>
-      <p class="onb-brand">청년<span>ON</span></p>
+      <p class="onb-brand">안성청년<span>ON</span></p>
       <h1 class="onb-title" id="onb-title">안성 청년끼리<br />가볍게 이야기해요</h1>
       <p class="onb-sub">전화번호도, 비밀번호도 없이 10초면 끝나요</p>
     </div>
@@ -85,7 +88,7 @@
         <p class="field-hint"><svg class="ic ic-14" aria-hidden="true"><use href="#i-lock"/></svg> 출생연도는 다른 청년에게 공개되지 않아요.</p>
       </div>
 
-      <button class="btn btn-primary btn-lg" type="submit" id="start-btn" disabled>청년ON 시작하기</button>
+      <button class="btn btn-primary btn-lg" type="submit" id="start-btn" disabled>안성청년ON 시작하기</button>
       <p class="onb-terms">만 19~39세 안성 청년을 위한 공간이에요</p>
     </form>
   </section>
@@ -93,7 +96,7 @@
   <!-- ═════════════ 메인 앱 ═════════════ -->
   <div class="app-main" id="app-main" hidden>
     <header class="topbar">
-      <a class="brand" href="#" id="brand" aria-label="청년ON">청년<span>ON</span></a>
+      <a class="brand" href="#" id="brand" aria-label="안성청년ON">안성청년<span>ON</span></a>
       <button class="me" id="me-btn" type="button" aria-label="내 프로필 수정">
         <span class="me-ava" id="me-ava">청</span>
         <span class="me-txt">
@@ -157,6 +160,44 @@
         </button>
       </section>
 
+      <!-- 💼 일자리 -->
+      <section class="panel" data-panel="jobs" id="panel-jobs" aria-label="일자리" hidden>
+        <div class="feed-head">
+          <h1>일자리</h1>
+          <p>안성 청년 일자리 정책부터 동네 구인·구직까지</p>
+        </div>
+
+        <section class="official" aria-labelledby="official-title">
+          <div class="official-head">
+            <span class="official-badge">공식 안내</span>
+            <h2 class="official-title" id="official-title">안성 청년일자리 정책 &amp; 채용정보</h2>
+            <p class="official-sub">안성시청·일자리센터·경기도 공식 페이지로 바로 가요</p>
+          </div>
+          <div class="official-list" id="jobs-official-list"></div>
+          <p class="official-foot">
+            <svg class="ic ic-12" aria-hidden="true"><use href="#i-external"/></svg>
+            2026.11.30 공식 페이지 확인 · 카드를 누르면 새 창에서 열려요
+          </p>
+        </section>
+
+        <div class="jobs-board">
+          <div class="jobs-board-head">
+            <h2>동네 구인·구직</h2>
+            <p>읍면동 이웃끼리 알바·직원을 구해요</p>
+          </div>
+          <button class="jobs-write" type="button" id="jobs-write">
+            <svg class="ic ic-16" aria-hidden="true"><use href="#i-plus"/></svg>
+            <span>구인/구직 글쓰기</span>
+          </button>
+          <div class="filters jobs-filters" id="jobs-filters" role="tablist" aria-label="구인·구직 구분">
+            <button class="filter is-on" type="button" role="tab" data-job-filter="전체" aria-selected="true">전체</button>
+            <button class="filter" type="button" role="tab" data-job-filter="구인" aria-selected="false">구인 (알바·직원)</button>
+            <button class="filter" type="button" role="tab" data-job-filter="구직" aria-selected="false">구직 (일 찾아요)</button>
+          </div>
+          <div class="job-list" id="job-list"></div>
+        </div>
+      </section>
+
       <!-- 📰 안성청년소식 -->
       <section class="panel" data-panel="news" id="panel-news" aria-label="안성청년소식" hidden>
         <div class="feed-head">
@@ -192,8 +233,11 @@
       <button class="tab" type="button" role="tab" data-tab="promo" aria-selected="false">
         <svg class="ic" aria-hidden="true"><use href="#i-mega"/></svg><span>홍보게시판</span>
       </button>
+      <button class="tab" type="button" role="tab" data-tab="jobs" aria-selected="false">
+        <svg class="ic" aria-hidden="true"><use href="#i-brief"/></svg><span>일자리</span>
+      </button>
       <button class="tab" type="button" role="tab" data-tab="news" aria-selected="false">
-        <svg class="ic" aria-hidden="true"><use href="#i-news"/></svg><span>안성청년소식</span>
+        <svg class="ic" aria-hidden="true"><use href="#i-news"/></svg><span>청년소식</span>
       </button>
     </nav>
   </div>
@@ -202,12 +246,12 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<noscript><p class="noscript">청년ON을 사용하려면 자바스크립트를 켜 주세요.</p></noscript>
-<script src="app.js?v=5"></script>
+<noscript><p class="noscript">안성청년ON을 사용하려면 자바스크립트를 켜 주세요.</p></noscript>
+<script src="app.js?v=6"></script>
 <script>
 /* 폰에 예전 버전이 캐시로 남아 있을 때 한 번만 새로 받아온다 */
 (function () {
-  if (window.CHEONGNYEON_ON_VERSION === 'v3') return;
+  if (window.CHEONGNYEON_ON_VERSION === 'v4') return;
   var KEY = 'cheongnyeon-on.reload';
   try {
     if (sessionStorage.getItem(KEY)) return;

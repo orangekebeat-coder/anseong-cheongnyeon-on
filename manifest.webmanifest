@@ -1,7 +1,7 @@
 {
-  "name": "청년ON — 안성 청년 커뮤니티",
-  "short_name": "청년ON",
-  "description": "안성 청년들의 스레드 커뮤니티와 동네 홍보게시판. 청년ON",
+  "name": "안성청년ON — 안성 청년 커뮤니티",
+  "short_name": "안성청년ON",
+  "description": "안성 청년들의 커뮤니티·홍보게시판·일자리·청년소식을 한 곳에. 안성청년ON",
   "lang": "ko-KR",
   "dir": "ltr",
   "start_url": "./index.html",
