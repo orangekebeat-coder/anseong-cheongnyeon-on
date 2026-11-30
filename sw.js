@@ -3,8 +3,8 @@ const CACHE = 'cheongnyeon-on-v2';
 const CORE = [
   './',
   './index.html',
-  './app.css',
-  './app.js',
+  './app.css?v=2',
+  './app.js?v=2',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png'
