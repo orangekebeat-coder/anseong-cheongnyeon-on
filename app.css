@@ -320,6 +320,8 @@ img{display:block;max-width:100%;}
 
 /* ───────────── 안성청년소식 ───────────── */
 .news-list{display:flex;flex-direction:column;gap:10px;}
+#news-filters{padding-bottom:2px;}
+#news-filters .filter{padding:0 11px;font-size:12.5px;}
 .news-card{display:block;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 15px;box-shadow:var(--shadow);transition:transform .12s ease;}
 .news-card:active{transform:scale(.99);}
 .news-top{display:flex;align-items:flex-start;gap:11px;}
