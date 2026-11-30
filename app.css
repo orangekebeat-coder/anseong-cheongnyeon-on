@@ -67,7 +67,7 @@ img{display:block;max-width:100%;}
   box-shadow:0 0 0 1px rgba(17,24,39,.04), 0 18px 60px rgba(17,24,39,.10);
   overflow-x:hidden;
 }
-.app-main{display:block;padding-bottom:calc(var(--tab-h) + var(--safe-b) + 8px);}
+.app-main{display:block;padding-bottom:calc(var(--tab-h) + var(--safe-b) + 84px);}
 .view{display:block;}
 .panel{padding:0 18px 26px;}
 .noscript{padding:24px;text-align:center;}
