@@ -189,10 +189,14 @@
 
   function shareApp () {
     if (navigator.share) {
-      navigator.share({ title: '안성청년ON', text: SHARE_TEXT, url: SHARE_URL }).catch((err) => {
-        if (err && err.name === 'AbortError') return;   // 사용자가 그냥 닫은 경우
+      try {
+        navigator.share({ title: '안성청년ON', text: SHARE_TEXT, url: SHARE_URL }).catch((err) => {
+          if (err && err.name === 'AbortError') return;   // 사용자가 그냥 닫은 경우
+          copyShareLink();
+        });
+      } catch (e) {
         copyShareLink();
-      });
+      }
       return;
     }
     copyShareLink();
