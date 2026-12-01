@@ -1,6 +1,7 @@
 # 안성청년ON — 안성 청년 커뮤니티 (PWA)
 
-정적 웹앱입니다. GitHub Pages로 서빙됩니다.
+정적 웹앱입니다. **짧은 주소: <https://anseong-on.netlify.app>** (Netlify 무료 플랜, GitHub `main` 브랜치 연동 자동 배포).
+GitHub Pages(<https://orangekebeat-coder.github.io/anseong-cheongnyeon-on/>)도 그대로 열립니다.
 
 - 커뮤니티(스레드) · 홍보게시판 · 일자리(청년정책/공식 채용정보 + 동네 구인·구직) · 청년소식 4개 탭
 - 상단 `공유` 버튼: 모바일에서는 기본 공유 시트(카톡·인스타 등), 그 외에는 링크 복사 + 토스트
@@ -24,7 +25,7 @@ v6부터 글·댓글·답글·좋아요는 기기(localStorage)가 아니라 **�
 
 ## 에셋 버전
 
-앱을 고칠 때는 `index.html`의 `app.css?v=`, `app.js?v=`와 `sw.js`의 `CACHE`(`cheongnyeon-on-vN`), `app.js`의 `CHEONGNYEON_ON_VERSION`을 함께 올립니다. 현재 v6 / `?v=10`.
+앱을 고칠 때는 `index.html`의 `app.css?v=`, `app.js?v=`와 `sw.js`의 `CACHE`(`cheongnyeon-on-vN`), `app.js`의 `CHEONGNYEON_ON_VERSION`을 함께 올립니다. 현재 v7 / `?v=11`.
 외부 CDN(`@supabase/supabase-js`)과 Supabase API 요청은 서비스 워커가 가로채지 않습니다(다른 출처는 그대로 통과).
 
 ## 지역 확장 메모
