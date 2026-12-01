@@ -519,6 +519,13 @@
     return emptyHtml;
   }
 
+  /* 댓글 창이 열려 있으면 동그란 글쓰기 버튼이 '등록' 버튼을 가리므로 잠시 숨긴다 */
+  function updateFab () {
+    const fab = $('#fab');
+    if (!fab) return;
+    fab.hidden = currentTab !== 'threads' || openIds.length > 0;
+  }
+
   function renderThreads () {
     const all = allThreads();
     const list = threadFilter === '전체' ? all : all.filter((p) => p.tag === threadFilter);
@@ -527,6 +534,7 @@
       : listEmpty('<div class="empty"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg>' +
         (threadFilter === '전체' ? '아직 글이 없어요.' : '#' + esc(threadFilter) + ' 태그의 글은 아직 없어요.') +
         '<br />첫 글을 남겨보세요.</div>');
+    updateFab();
   }
 
   let promoFilter = '전체';
@@ -1243,7 +1251,7 @@
       t.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     // 홍보게시판·안성청년소식은 패널 안 버튼을 쓰므로 둥근 글쓰기 버튼은 커뮤니티에서만
-    $('#fab').hidden = tab !== 'threads';
+    updateFab();
     window.scrollTo(0, 0);
     scheduleSync(150);   // 탭을 열 때마다 최신 글 확인
   }
