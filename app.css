@@ -618,3 +618,8 @@ img{display:block;max-width:100%;}
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.001ms !important;transition-duration:.001ms !important;}
 }
+
+/* Netlify 무료 플랜의 'Powered by Netlify' 배지(하단 우측)가 하단 탭을 가리지 않도록 여백을 준다 */
+@media (max-width:600px){
+  body.has-nl-badge{--safe-b:62px;}
+}

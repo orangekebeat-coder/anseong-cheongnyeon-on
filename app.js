@@ -9,7 +9,7 @@
   const BRAND = { region: '안성', name: '안성청년ON' };
 
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v7';
+  window.CHEONGNYEON_ON_VERSION = 'v8';
 
   // 공용 DB(Supabase) — 공개용 publishable 키만 쓴다. service_role 키는 절대 프론트에 넣지 않는다.
   const SUPABASE_URL = 'https://tsxkskpchbldfwvdtuoz.supabase.co';
@@ -1462,7 +1462,15 @@
     });
   }
 
+  // Netlify 무료 플랜은 'Powered by Netlify' 배지를 하단 우측에 넣는데, 그대로 두면 하단 탭(일자리·청년소식)을 가린다.
+  // 배지가 있는 곳에서만 탭바 아래에 여백(--safe-b)을 더 준다. (GitHub Pages에는 배지가 없어 영향 없음)
+  function markNetlifyBadge () {
+    const onNetlify = /(^|\.)netlify\.app$/.test(location.hostname);
+    if (onNetlify || document.getElementById('nl-badge-frame')) document.body.classList.add('has-nl-badge');
+  }
+
   function init () {
+    markNetlifyBadge();
     buildOnboarding();
     bindEvents();
 
