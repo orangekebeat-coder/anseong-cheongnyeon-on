@@ -9,7 +9,11 @@
   const BRAND = { region: '안성', name: '안성청년ON' };
 
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v5';
+  window.CHEONGNYEON_ON_VERSION = 'v6';
+
+  // 공용 DB(Supabase) — 공개용 publishable 키만 쓴다. service_role 키는 절대 프론트에 넣지 않는다.
+  const SUPABASE_URL = 'https://tsxkskpchbldfwvdtuoz.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_eQbK_nQQ53YWORkiv-rl_Q_QZsEggYF';
 
   /* ────────────────────────── 1. 데이터 ────────────────────────── */
   const REGIONS = ['공도읍','안성1동','안성2동','안성3동','대덕면','미양면','보개면','서운면','양성면','원곡면','일죽면','죽산면','삼죽면','금광면','고삼면','안성 외'];
@@ -22,74 +26,18 @@
 
   const STORE_KEY = 'cheongnyeon-on.user.v2';
   const LEGACY_KEY = 'cheongnyeon-on.user.v1';
+  const CLIENT_KEY = 'cheongnyeon-on.client.v1';
 
   const MIN = 60 * 1000;
   const HOUR = 60 * MIN;
   const DAY = 24 * HOUR;
-  const T0 = Date.now();
 
-  /* 처음 들어와도 비어 보이지 않게 두는 예시 글 */
-  const SAMPLE_JOBS = [
-    {
-      id:'sj1', kind:'job', type:'구인', title:'공도읍 카페 주말 알바 구합니다', region:'공도읍',
-      pay:'시급 12,000원', time:'토·일 10:00~16:00',
-      body:'주말 오전에 함께할 분을 찾아요. 음료 제조는 처음이어도 괜찮고 첫 주는 같이 하면서 알려드려요. 이력서 없이 편하게 연락 주세요.',
-      author:'온도사장', ts:T0 - 96 * MIN, likes:5, comments:[]
-    },
-    {
-      id:'sj2', kind:'job', type:'구직', title:'안성2동에서 평일 오후 단기 알바 찾아요', region:'안성2동',
-      pay:'시급 11,000원 이상', time:'평일 14:00~19:00',
-      body:'대학생이고 12월 한 달 동안 평일 오후에 일할 곳을 찾고 있어요. 카페·매장·물류 다 괜찮고 시내면 걸어서 갈 수 있어요.',
-      author:'오후반', ts:T0 - 5 * HOUR, likes:2, comments:[]
-    }
-  ];
-
-  const SAMPLE_THREADS = [
-    {
-      id:'t1', kind:'thread', tag:'같이해요', author:'런런', region:'공도읍',
-      text:'퇴근하고 공도 체육공원에서 5km 천천히 뛰는데, 같이 뛰실 분 있으면 좋겠어요. 시간은 저녁 8시쯤이에요 🏃',
-      ts:T0 - 32 * MIN, likes:12,
-      comments:[{ id:'c1', who:'밥심', region:'공도읍', text:'저요! 다음 주부터 가능해요', ts:T0 - 20 * MIN }]
-    },
-    {
-      id:'t2', kind:'thread', tag:'정보', author:'라떼', region:'안성2동',
-      text:'안성에 밤 10시까지 하는 카페 있을까요? 야근 끝나면 다 닫혀 있어서요 😢',
-      ts:T0 - 74 * MIN, likes:4,
-      comments:[
-        { id:'c2', who:'커피콩', region:'공도읍', text:'공도 카페 온도가 9시 반까지는 해요', ts:T0 - 52 * MIN },
-        { id:'c3', who:'주사위', region:'안성2동', text:'금요일만 10시까지예요!', ts:T0 - 40 * MIN, parentId:'c2' }
-      ]
-    },
-    {
-      id:'t3', kind:'thread', tag:'일상', author:'달빛', region:'안성1동',
-      text:'퇴근길에 안성천 쪽으로 한 바퀴 걸었는데 벌써 겨울 바람이네요. 다들 요즘 퇴근하고 뭐 하면서 지내세요?',
-      ts:T0 - 3 * HOUR, likes:7, comments:[]
-    },
-    {
-      id:'t4', kind:'thread', tag:'친구구함', author:'콩이', region:'안성1동',
-      text:'이번 주 금요일 저녁에 시내에서 같이 영화 보실 분? 혼자 보기는 아쉬워서요. 두 분 정도면 좋겠어요 🍿',
-      ts:T0 - 6 * HOUR, likes:2, comments:[]
-    }
-  ];
-
-  const SAMPLE_PROMOS = [
-    {
-      id:'e1', kind:'promo', type:'사장님 홍보', shop:'카페 온도', region:'공도읍',
-      benefit:'안성청년ON 보고 오시면 아메리카노 1,500원 할인',
-      body:'도보 3분 거리, 조용히 앉아 있기 좋은 카페예요. 평일은 8시까지, 주말은 9시 반까지 해요.',
-      author:'카페 온도', ts:T0 - 2 * HOUR, likes:8, comments:[]
-    },
-    {
-      id:'e2', kind:'promo', type:'맛집 추천', shop:'국수집 소담', region:'대덕면',
-      benefit:'웨이팅 거의 없고 국물이 진해요',
-      body:'지나다가 들른 집인데 8,000원에 이 정도면 혼밥하기 딱이에요. 김치도 직접 담그시는 것 같아요.',
-      author:'면러버', ts:T0 - 26 * HOUR, likes:5, comments:[]
-    }
-  ];
+  /* 예시 글은 없앴다. 글·댓글은 이제 모두가 함께 쓰는 공용 DB에서 불러온다.
+     첫 화면이 비어 보이지 않도록 DB에 운영 안내글 2개를 넣어 두었다(supabase/schema.sql). */
 
   /* ────────────────────────── 2. 상태 ────────────────────────── */
   const defaultState = () => ({
-    nickname:'', region:'', birth:'',
+    nickname:'', region:'', birth:'', clientId:'',
     likes:[], comments:{}, threads:[], promos:[], jobs:[], customTags:[]
   });
 
@@ -98,7 +46,12 @@
   function loadState () {
     try {
       const raw = localStorage.getItem(STORE_KEY);
-      if (raw) return Object.assign(defaultState(), JSON.parse(raw));
+      if (raw) {
+        const s = Object.assign(defaultState(), JSON.parse(raw));
+        // 글·댓글·좋아요는 공용 DB가 원본이므로 기기에 남은 사본은 버린다
+        s.threads = []; s.promos = []; s.jobs = []; s.comments = {}; s.likes = [];
+        return s;
+      }
     } catch (e) {}
     // 이전 버전(홈·모임·상권)에서 쓰던 닉네임·동네만 그대로 이어받기
     try {
@@ -116,6 +69,189 @@
   function saveState () {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
   }
+
+  /* 이 기기를 가리키는 고유 id — 내가 쓴 글을 지울 때 서버가 확인하는 열쇠 */
+  function clientId () {
+    if (state.clientId) return state.clientId;
+    let id = '';
+    try { id = localStorage.getItem(CLIENT_KEY) || ''; } catch (e) {}
+    if (!id) {
+      id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+        : 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+      try { localStorage.setItem(CLIENT_KEY, id); } catch (e) {}
+    }
+    state.clientId = id;
+    return id;
+  }
+
+  /* ────────────────────────── 2-b. 공용 DB (Supabase) ──────────────────────────
+     글·댓글·좋아요는 이제 모두의 폰이 함께 쓰는 Supabase DB에 저장된다.
+     '내 글 삭제'는 요청 헤더 x-client-id 로 서버(RLS)가 검증한다. */
+  const CLOUD = { client:null, channel:null, ready:false, synced:false, realtime:'', error:'' };
+  const newId = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+    : 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+
+  function initCloud () {
+    if (CLOUD.client) return CLOUD.ready;
+    if (!window.supabase || !window.supabase.createClient) { CLOUD.ready = false; return false; }
+    try {
+      CLOUD.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+        auth: { persistSession:false, autoRefreshToken:false, detectSessionInUrl:false },
+        global: { headers: { 'x-client-id': clientId() } }
+      });
+      CLOUD.ready = true;
+    } catch (e) { CLOUD.ready = false; }
+    return CLOUD.ready;
+  }
+
+  function rowToPost (r) {
+    const base = {
+      id: r.id, author: r.author_name || '청년', region: r.region || '',
+      ts: Date.parse(r.created_at), likes: r.likes_count || 0,
+      mine: r.client_id === clientId()
+    };
+    const meta = r.meta || {};
+    if (r.board === 'promo') {
+      return Object.assign(base, {
+        kind:'promo', type: r.tag || '맛집 추천', shop: meta.shop || r.author_name || '',
+        benefit: r.highlight || '', body: r.body || ''
+      });
+    }
+    if (r.board === 'job') {
+      return Object.assign(base, {
+        kind:'job', type: r.tag || '구인', title: r.title || '',
+        pay: r.highlight || '', time: meta.time || '', body: r.body || ''
+      });
+    }
+    return Object.assign(base, { kind:'thread', tag: r.tag || '일상', text: r.body || '' });
+  }
+  function rowToComment (r) {
+    return {
+      id: r.id, who: r.author_name || '청년', region: r.author_region || '',
+      text: r.body || '', ts: Date.parse(r.created_at), parentId: r.parent_id || null
+    };
+  }
+
+  let syncTimer = null, syncing = false, syncAgain = false, lastSig = '';
+
+  function scheduleSync (wait) {
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(syncAll, typeof wait === 'number' ? wait : 350);
+  }
+
+  /* 다시 그리기 전에 댓글 입력창에 쓰던 내용을 잃지 않게 잡아둔다 */
+  function captureInput () {
+    const a = document.activeElement;
+    if (!a || !a.closest) return null;
+    const form = a.closest('.cm-form');
+    if (form && typeof a.value === 'string' && a.value) {
+      return { post: form.dataset.post, value: a.value, pos: a.selectionStart || 0 };
+    }
+    return null;
+  }
+  function restoreInput (s) {
+    if (!s) return;
+    const f = $('.cm-form[data-post="' + s.post + '"] input');
+    if (!f) return;
+    f.value = s.value;
+    try { f.focus(); f.setSelectionRange(s.pos, s.pos); } catch (e) {}
+  }
+
+  async function syncAll () {
+    if (!CLOUD.ready) return;
+    if (syncing) { syncAgain = true; return; }
+    syncing = true;
+    try {
+      const c = CLOUD.client;
+      const res = await Promise.all([
+        c.from('posts').select('*').order('created_at', { ascending:false }).limit(400),
+        c.from('comments').select('*').order('created_at', { ascending:true }).limit(3000),
+        c.from('post_likes').select('post_id').eq('client_id', clientId())
+      ]);
+      if (res[0].error) throw res[0].error;
+      if (res[1].error) throw res[1].error;
+
+      const posts = (res[0].data || []).map(rowToPost);
+      const comments = {};
+      (res[1].data || []).forEach((r) => {
+        if (!comments[r.post_id]) comments[r.post_id] = [];
+        comments[r.post_id].push(rowToComment(r));
+      });
+      const likes = res[2].error ? state.likes : (res[2].data || []).map((x) => x.post_id);
+      const sig = posts.map((p) => p.id + ':' + p.likes + ':' + ((comments[p.id] || []).length)).join(',')
+        + '|' + likes.slice().sort().join(',');
+
+      state.threads = posts.filter((p) => p.kind === 'thread');
+      state.promos = posts.filter((p) => p.kind === 'promo');
+      state.jobs = posts.filter((p) => p.kind === 'job');
+      state.comments = comments;
+      state.likes = likes;
+      CLOUD.synced = true;
+      CLOUD.error = '';
+      openIds = openIds.filter((id) => !!findPost(id));
+
+      if (sig === lastSig) return;   // 달라진 게 없으면 화면은 그대로 둔다
+      lastSig = sig;
+      const keep = captureInput();
+      renderAll();
+      restoreInput(keep);
+    } catch (e) {
+      CLOUD.error = (e && e.message) || 'sync failed';
+      if (!CLOUD.synced) {
+        toast('공용 게시판에 연결하지 못했어요. 잠시 후 다시 시도할게요');
+        renderThreads();
+      }
+    } finally {
+      syncing = false;
+      if (syncAgain) { syncAgain = false; scheduleSync(250); }
+    }
+  }
+
+  function subscribeCloud () {
+    if (!CLOUD.ready || CLOUD.channel) return;
+    try {
+      const onChange = () => scheduleSync(400);
+      CLOUD.channel = CLOUD.client.channel('anseong-on-public-v1')
+        .on('postgres_changes', { event:'*', schema:'public', table:'posts' }, onChange)
+        .on('postgres_changes', { event:'*', schema:'public', table:'comments' }, onChange)
+        .on('postgres_changes', { event:'*', schema:'public', table:'post_likes' }, onChange)
+        .subscribe((status) => { CLOUD.realtime = status; });
+    } catch (e) { CLOUD.realtime = 'error'; }
+  }
+
+  function startAutoSync () {
+    window.addEventListener('online', () => scheduleSync(300));
+    window.addEventListener('focus', () => scheduleSync(500));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleSync(300); });
+    // 실시간 구독이 막힌 환경에서도 1분마다 새 글을 확인한다
+    setInterval(() => { if (!document.hidden) scheduleSync(0); }, 60 * 1000);
+  }
+
+  async function insertPost (row) {
+    if (!initCloud()) { toast('공용 게시판에 연결하지 못해 올리지 못했어요'); return null; }
+    try {
+      const res = await CLOUD.client.from('posts').insert(row).select().single();
+      if (res.error) throw res.error;
+      return res.data;
+    } catch (e) {
+      toast('올리지 못했어요. 네트워크를 확인하고 다시 시도해 주세요');
+      return null;
+    }
+  }
+
+  async function insertComment (row) {
+    if (!initCloud()) { toast('공용 게시판에 연결하지 못해 댓글을 남기지 못했어요'); return null; }
+    try {
+      const res = await CLOUD.client.from('comments').insert(row).select().single();
+      if (res.error) throw res.error;
+      return res.data;
+    } catch (e) {
+      toast('댓글을 남기지 못했어요. 네트워크를 확인해 주세요');
+      return null;
+    }
+  }
+
+  try { window.CHEONGNYEON_ON_DB = CLOUD; } catch (e) {}
 
   /* ────────────────────────── 3. 유틸 ────────────────────────── */
   const $ = (s, r) => (r || document).querySelector(s);
@@ -248,14 +384,14 @@
     '<svg class="ic ic-12" aria-hidden="true"><use href="#i-plus"/></svg>태그추가</button>';
 
   /* ────────────────────────── 4. 글/댓글 ────────────────────────── */
-  const allThreads = () => state.threads.concat(SAMPLE_THREADS);
-  const allPromos = () => state.promos.concat(SAMPLE_PROMOS);
-  const allJobs = () => state.jobs.concat(SAMPLE_JOBS);
+  const allThreads = () => state.threads;
+  const allPromos = () => state.promos;
+  const allJobs = () => state.jobs;
   const allPosts = () => allThreads().concat(allPromos()).concat(allJobs());
   const findPost = (id) => allPosts().filter((p) => p.id === id)[0] || null;
-  const likesOf = (p) => (p.likes || 0) + (state.likes.indexOf(p.id) >= 0 ? 1 : 0);
+  const likesOf = (p) => (p.likes || 0);
   function commentsOf (p) {
-    return (p.comments || []).concat(state.comments[p.id] || []);
+    return state.comments[p.id] || [];
   }
 
   let openIds = [];          // 댓글이 펼쳐진 글
@@ -373,14 +509,24 @@
     }).join('') + '<button class="filter filter-add" type="button" data-tag-add="1" aria-label="태그 추가">' +
       '<svg class="ic ic-12" aria-hidden="true"><use href="#i-plus"/></svg>태그추가</button>';
   }
+  /* 불러오는 중·연결 실패를 '글 없음'과 구분해서 보여준다 */
+  function listEmpty (emptyHtml) {
+    if (!CLOUD.ready) {
+      return '<div class="empty"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>' +
+        '공용 게시판에 연결하지 못했어요.<br />네트워크를 확인한 뒤 다시 열어주세요.</div>';
+    }
+    if (!CLOUD.synced) return '<div class="empty">공용 게시판을 불러오는 중이에요…</div>';
+    return emptyHtml;
+  }
+
   function renderThreads () {
     const all = allThreads();
     const list = threadFilter === '전체' ? all : all.filter((p) => p.tag === threadFilter);
     $('#thread-list').innerHTML = list.length
       ? list.map(threadCard).join('')
-      : '<div class="empty"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg>' +
+      : listEmpty('<div class="empty"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg>' +
         (threadFilter === '전체' ? '아직 글이 없어요.' : '#' + esc(threadFilter) + ' 태그의 글은 아직 없어요.') +
-        '<br />첫 글을 남겨보세요.</div>';
+        '<br />첫 글을 남겨보세요.</div>');
   }
 
   let promoFilter = '전체';
@@ -388,7 +534,7 @@
     const list = allPromos().filter((p) => promoFilter === '전체' || p.type === promoFilter);
     $('#promo-list').innerHTML = list.length
       ? list.map(promoCard).join('')
-      : '<div class="empty"><svg class="ic" aria-hidden="true"><use href="#i-mega"/></svg>이 구분에는 아직 글이 없어요.<br />첫 홍보글을 올려보세요.</div>';
+      : listEmpty('<div class="empty"><svg class="ic" aria-hidden="true"><use href="#i-mega"/></svg>이 구분에는 아직 글이 없어요.<br />첫 홍보글을 올려보세요.</div>');
   }
 
   /* ────────────────────────── 5-c. 일자리 ────────────────────────── */
@@ -510,9 +656,9 @@
     const list = allJobs().filter((p) => jobFilter === '전체' || p.type === jobFilter);
     box.innerHTML = list.length
       ? list.map(jobCard).join('')
-      : '<div class="empty"><svg class="ic" aria-hidden="true"><use href="#i-brief"/></svg>' +
+      : listEmpty('<div class="empty"><svg class="ic" aria-hidden="true"><use href="#i-brief"/></svg>' +
         (jobFilter === '전체' ? '아직 글이 없어요.' : '"' + esc(jobFilter) + '" 글은 아직 없어요.') +
-        '<br />첫 글을 남겨보세요.</div>';
+        '<br />첫 글을 남겨보세요.</div>');
   }
 
   function setJobFilter (f) {
@@ -563,23 +709,29 @@
           b.classList.add('is-on');
           type = b.dataset.val;
         }));
-        $('#jb-submit').addEventListener('click', () => {
+        $('#jb-submit').addEventListener('click', async () => {
           const t = title.value.trim();
           const txt = body.value.trim();
           if (t.length < 4) { toast('제목을 조금만 더 적어주세요'); title.focus(); return; }
           if (txt.length < 5) { toast('상세 내용을 조금만 더 적어주세요'); body.focus(); return; }
-          state.jobs.unshift({
-            id: 'uj' + Date.now(), kind: 'job', type: type, title: t,
-            region: $('#jb-region').value, pay: $('#jb-pay').value.trim(),
-            time: $('#jb-time').value.trim(), body: txt,
-            author: me(), ts: Date.now(), likes: 0, mine: true, comments: []
+          const btn = $('#jb-submit');
+          btn.disabled = true;
+          btn.textContent = '올리는 중…';
+          const data = await insertPost({
+            id: newId(), board: 'job', tag: type, title: t, region: $('#jb-region').value,
+            highlight: $('#jb-pay').value.trim(), body: txt,
+            author_name: me(), author_region: myRegion(), client_id: clientId(),
+            meta: { time: $('#jb-time').value.trim() }
           });
-          saveState();
+          if (!data) { btn.disabled = false; btn.textContent = '올리기'; return; }
+          state.jobs.unshift(rowToPost(data));
+          lastSig = '';
           closeOverlay();
           switchTab('jobs');
           setJobFilter('전체');
           window.scrollTo(0, 0);
-          toast(type + ' 글을 올렸어요');
+          toast(type + ' 글을 올렸어요 — 다른 청년 폰에도 보여요');
+          scheduleSync(1500);
         });
       }
     });
@@ -822,21 +974,26 @@
         $('#th-tag-input').addEventListener('keydown', (e) => {
           if (e.key === 'Enter') { e.preventDefault(); saveNewTag(); }
         });
-        $('#th-submit').addEventListener('click', () => {
+        $('#th-submit').addEventListener('click', async () => {
           const text = ta.value.trim();
           if (text.length < 2) { toast('내용을 조금만 더 적어주세요'); ta.focus(); return; }
-          state.threads.unshift({
-            id: 'ut' + Date.now(), kind: 'thread', tag: tag,
-            author: me(), region: myRegion(), text: text,
-            ts: Date.now(), likes: 0, mine: true, comments: []
+          const btn = $('#th-submit');
+          btn.disabled = true;
+          btn.textContent = '올리는 중…';
+          const data = await insertPost({
+            id: newId(), board: 'community', tag: tag, region: myRegion(),
+            body: text, author_name: me(), author_region: myRegion(), client_id: clientId()
           });
-          saveState();
+          if (!data) { btn.disabled = false; btn.textContent = '올리기'; return; }
+          state.threads.unshift(rowToPost(data));
+          lastSig = '';
           closeOverlay();
           threadFilter = '전체';
           renderTagFilters();
           renderThreads();
           window.scrollTo(0, 0);
-          toast('글을 올렸어요');
+          toast('글을 올렸어요 — 다른 청년 폰에도 보여요');
+          scheduleSync(1500);
         });
       }
     });
@@ -886,17 +1043,22 @@
           type = b.dataset.val;
           syncLabel();
         }));
-        $('#pr-submit').addEventListener('click', () => {
+        $('#pr-submit').addEventListener('click', async () => {
           const shop = $('#pr-shop').value.trim();
           const ben = benefit.value.trim();
           if (shop.length < 2) { toast('상호명을 입력해 주세요'); $('#pr-shop').focus(); return; }
           if (ben.length < 2) { toast('한 줄 소개를 입력해 주세요'); benefit.focus(); return; }
-          state.promos.unshift({
-            id: 'up' + Date.now(), kind: 'promo', type: type, shop: shop,
-            region: $('#pr-region').value, benefit: ben, body: body.value.trim(),
-            author: me(), ts: Date.now(), likes: 0, mine: true, comments: []
+          const btn = $('#pr-submit');
+          btn.disabled = true;
+          btn.textContent = '올리는 중…';
+          const data = await insertPost({
+            id: newId(), board: 'promo', tag: type, region: $('#pr-region').value,
+            highlight: ben, body: body.value.trim(), author_name: me(), author_region: myRegion(),
+            client_id: clientId(), meta: { shop: shop }
           });
-          saveState();
+          if (!data) { btn.disabled = false; btn.textContent = '올리기'; return; }
+          state.promos.unshift(rowToPost(data));
+          lastSig = '';
           closeOverlay();
           switchTab('promo');
           promoFilter = '전체';
@@ -907,7 +1069,8 @@
           });
           renderPromos();
           window.scrollTo(0, 0);
-          toast('홍보글을 올렸어요');
+          toast('홍보글을 올렸어요 — 다른 청년 폰에도 보여요');
+          scheduleSync(1500);
         });
       }
     });
@@ -964,7 +1127,19 @@
         '</div>' +
         '<button class="sheet-cancel" type="button" data-close="1">닫기</button>',
       onMount: () => {
-        $('#dl-go').addEventListener('click', () => {
+        $('#dl-go').addEventListener('click', async () => {
+          const btn = $('#dl-go');
+          btn.disabled = true;
+          if (!initCloud()) { toast('지금은 삭제할 수 없어요. 잠시 후 다시 시도해 주세요'); btn.disabled = false; return; }
+          try {
+            const res = await CLOUD.client.from('posts').delete().eq('id', id).select('id');
+            if (res.error) throw res.error;
+            if (!res.data || !res.data.length) throw new Error('not-mine');
+          } catch (e) {
+            toast('글을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요');
+            btn.disabled = false;
+            return;
+          }
           state.threads = state.threads.filter((x) => x.id !== id);
           state.promos = state.promos.filter((x) => x.id !== id);
           state.jobs = state.jobs.filter((x) => x.id !== id);
@@ -972,30 +1147,60 @@
           delete state.comments[id];
           openIds = openIds.filter((x) => x !== id);
           delete replyState[id];
-          saveState();
           closeOverlay();
           renderThreads();
           renderPromos();
           renderJobs();
           toast('글을 삭제했어요');
+          scheduleSync(1200);
         });
       }
     });
   }
 
   /* ────────────────────────── 9. 좋아요 / 댓글 ────────────────────────── */
-  function toggleLike (id, btn) {
-    const i = state.likes.indexOf(id);
-    if (i >= 0) state.likes.splice(i, 1); else state.likes.push(id);
-    saveState();
+  async function toggleLike (id, btn) {
     const p = findPost(id);
-    if (btn && p) {
-      const on = state.likes.indexOf(id) >= 0;
+    if (!p) return;
+    const liked = state.likes.indexOf(id) >= 0;
+    const paint = (on) => {
+      if (!btn) return;
       btn.classList.toggle('is-on', on);
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       const n = btn.querySelector('.like-n');
       if (n) n.textContent = likesOf(p);
+    };
+    // 화면을 먼저 바꾸고 서버에 반영한다(서버가 실패하면 되돌림)
+    if (liked) {
+      state.likes.splice(state.likes.indexOf(id), 1);
+      p.likes = Math.max(0, (p.likes || 0) - 1);
+    } else {
+      state.likes.push(id);
+      p.likes = (p.likes || 0) + 1;
     }
+    lastSig = '';
+    paint(!liked);
+
+    if (!initCloud()) { toast('지금은 좋아요를 저장하지 못해요. 잠시 후 다시 시도해 주세요'); return; }
+    try {
+      const res = liked
+        ? await CLOUD.client.from('post_likes').delete().eq('post_id', id).eq('client_id', clientId())
+        : await CLOUD.client.from('post_likes').insert({ post_id: id, client_id: clientId() });
+      if (res.error && res.error.code !== '23505') throw res.error;   // 이미 눌린 좋아요는 성공으로 본다
+    } catch (e) {
+      if (liked) {
+        state.likes.push(id);
+        p.likes = (p.likes || 0) + 1;
+      } else {
+        state.likes.splice(state.likes.indexOf(id), 1);
+        p.likes = Math.max(0, (p.likes || 0) - 1);
+      }
+      lastSig = '';
+      paint(liked);
+      toast('좋아요를 저장하지 못했어요. 네트워크를 확인해 주세요');
+      return;
+    }
+    scheduleSync(1800);
   }
 
   function toggleComments (id) {
@@ -1009,19 +1214,22 @@
     }
   }
 
-  function addComment (postId, text, parentId) {
-    if (!state.comments[postId]) state.comments[postId] = [];
-    state.comments[postId].push({
-      id: 'c' + Date.now() + Math.floor(Math.random() * 100),
-      who: me(), region: myRegion(), text: text,
-      ts: Date.now(), parentId: parentId || null
+  async function addComment (postId, text, parentId) {
+    const data = await insertComment({
+      id: newId(), post_id: postId, parent_id: parentId || null, body: text,
+      author_name: me(), author_region: myRegion(), client_id: clientId()
     });
+    if (!data) return false;
+    if (!state.comments[postId]) state.comments[postId] = [];
+    state.comments[postId].push(rowToComment(data));
     delete replyState[postId];
-    saveState();
+    lastSig = '';
     rerenderPost(postId);
     const input = $('[data-post="' + postId + '"] .cm-form input');
     if (input) setTimeout(() => input.focus(), 60);
     toast(parentId ? '답글을 남겼어요' : '댓글을 남겼어요');
+    scheduleSync(1500);
+    return true;
   }
 
   /* ────────────────────────── 10. 탭 이동 / 이벤트 ────────────────────────── */
@@ -1037,6 +1245,7 @@
     // 홍보게시판·안성청년소식은 패널 안 버튼을 쓰므로 둥근 글쓰기 버튼은 커뮤니티에서만
     $('#fab').hidden = tab !== 'threads';
     window.scrollTo(0, 0);
+    scheduleSync(150);   // 탭을 열 때마다 최신 글 확인
   }
 
   function bindEvents () {
@@ -1227,6 +1436,9 @@
     $('#app-main').hidden = false;
     renderAll();
     switchTab('threads');
+    subscribeCloud();
+    startAutoSync();
+    syncAll();
   }
 
   function registerSW () {
@@ -1245,8 +1457,12 @@
     bindEvents();
 
     const saved = loadState();
-    if (saved && saved.nickname) {
-      state = saved;
+    if (saved) state = saved;
+    clientId();     // 이 기기 고유 id — 공용 DB에 글을 지울 때 쓰는 열쇠
+    initCloud();
+    subscribeCloud();
+
+    if (state.nickname) {
       if (state.region) {
         $$('.region-chip').forEach((c) => {
           const on = c.dataset.region === state.region;

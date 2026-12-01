@@ -1,10 +1,10 @@
 /* 안성청년ON 서비스 워커 — HTML/JS/CSS는 네트워크 우선(새 버전이 바로 보이게) */
-const CACHE = 'cheongnyeon-on-v5';
+const CACHE = 'cheongnyeon-on-v6';
 const CORE = [
   './',
   './index.html',
-  './app.css?v=7',
-  './app.js?v=7',
+  './app.css?v=8',
+  './app.js?v=8',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png'
@@ -34,6 +34,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
+  // 다른 출처(Supabase CDN·공용 DB API·실시간 연결)는 서비스 워커가 손대지 않고 그대로 통과시킨다
   if (url.origin !== self.location.origin) return;
 
   // 앱 화면/코드: 네트워크 먼저, 실패하면 캐시

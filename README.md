@@ -5,14 +5,27 @@
 - 커뮤니티(스레드) · 홍보게시판 · 일자리(청년정책/공식 채용정보 + 동네 구인·구직) · 청년소식 4개 탭
 - 상단 `공유` 버튼: 모바일에서는 기본 공유 시트(카톡·인스타 등), 그 외에는 링크 복사 + 토스트
 - 청년소식의 마감 있는 공고는 카드에 D-day 칩(D-3, D-1, 오늘 마감)이 자동으로 표시됩니다.
-- 글·댓글·좋아요는 브라우저 localStorage(`cheongnyeon-on.user.v2`)에 저장됩니다.
 - 일자리·청년소식의 공식 링크는 2026-12-01 기준 HTTP 200과 내용을 확인한 주소만 넣었습니다.
   - 2026 안성시 청년 역량강화 기회지원(응시료 지원): 안성시 공고 제2026-2266호, 접수 ~2026.12.4(금) 18:00
   - 2026 안성청년 네트워킹 데이「우리 사이, 플러스+」: 안성시 공고 제2026-3055호, 모집 ~2026.12.2(수)
 
+## 공용 DB (Supabase)
+
+v6부터 글·댓글·답글·좋아요는 기기(localStorage)가 아니라 **모두가 함께 쓰는 Supabase DB**에 저장됩니다.
+
+- 프로젝트: `anseong-cheongnyeon-on` (ref `tsxkskpchbldfwvdtuoz`, 리전 `ap-northeast-2` 서울, Free 플랜)
+- 프론트엔드는 공개용 publishable 키(`sb_publishable_…`)만 사용합니다. **service_role 키는 절대 넣지 마세요.**
+- 테이블: `posts` · `comments` · `post_likes` (스키마·RLS 전문은 `supabase/schema.sql`)
+- RLS: 읽기/쓰기는 누구나, 삭제는 요청 헤더 `x-client-id` 가 글의 `client_id` 와 같을 때만(본인 글만).
+  기기 고유 id는 처음 실행할 때 만들어 `localStorage` 의 `cheongnyeon-on.client.v1` 에 남습니다.
+- `likes_count` 는 `post_likes` 를 원본으로 트리거가 자동 집계합니다.
+- 실시간: `supabase_realtime` publication 구독 + 앱 포커스/탭 전환/1분 주기 재조회로 맞춥니다.
+- 오프라인이거나 CDN이 막히면 게시판 자리에 연결 실패 안내가 뜨고, 글쓰기·좋아요는 저장되지 않습니다.
+
 ## 에셋 버전
 
-앱을 고칠 때는 `index.html`의 `app.css?v=`, `app.js?v=`와 `sw.js`의 `CACHE`(`cheongnyeon-on-vN`), `app.js`의 `CHEONGNYEON_ON_VERSION`을 함께 올립니다. 현재 v5 / `?v=7`.
+앱을 고칠 때는 `index.html`의 `app.css?v=`, `app.js?v=`와 `sw.js`의 `CACHE`(`cheongnyeon-on-vN`), `app.js`의 `CHEONGNYEON_ON_VERSION`을 함께 올립니다. 현재 v6 / `?v=8`.
+외부 CDN(`@supabase/supabase-js`)과 Supabase API 요청은 서비스 워커가 가로채지 않습니다(다른 출처는 그대로 통과).
 
 ## 지역 확장 메모
 
@@ -21,5 +34,6 @@
 1. `app.js` 상단 `BRAND = { region, name }`
 2. `app.js`의 `REGIONS`(읍·면·동 목록)
 3. `index.html`의 브랜드 표기(제목·상단 로고·온보딩), `manifest.webmanifest`의 `name`/`short_name`
-4. `app.js`의 `JOB_LINKS`·`NEWS`(지역 공식 링크), 예시 글
+4. `app.js`의 `JOB_LINKS`·`NEWS`(지역 공식 링크)
 5. 공유 링크(`SHARE_URL`)와 `index.html`의 메타 태그
+6. 지역별로 DB를 따로 두려면 Supabase 프로젝트를 새로 만들고 `SUPABASE_URL`·`SUPABASE_KEY`를 바꿉니다.
