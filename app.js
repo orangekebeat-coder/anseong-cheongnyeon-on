@@ -9,7 +9,7 @@
   const BRAND = { region: '안성', name: '안성청년ON' };
 
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v11';
+  window.CHEONGNYEON_ON_VERSION = 'v12';
 
   // 공용 DB(Supabase) — 공개용 publishable 키만 쓴다. service_role 키는 절대 프론트에 넣지 않는다.
   const SUPABASE_URL = 'https://tsxkskpchbldfwvdtuoz.supabase.co';
@@ -792,6 +792,37 @@
       url:'https://www.anseong.go.kr/edu/portal/edu/eduInstt/selectEduInsttWebList.do?mId=1400000000',
       desc:'기관별 접수 상태를 바로 확인하고 신청할 수 있어요. 12월 청년톡톡 추가 편성 프로그램 모집 소식도 올라와 있어요.',
       meta:['정규강좌 문의 031-678-5381']
+    },
+    {
+      id:'n-media-1', cat:'benefit', emoji:'🎬', org:'안성미디어센터',
+      title:'안성미디어센터 — 미디어교육·장비·상영',
+      url:'https://www.asmedia.or.kr/contents/756',
+      desc:'안성맞춤아트홀 주민편의동 2층에 있는 시민 미디어 공간이에요. AI·영상·라디오 미디어교육과 체험, 장비·공간 대여, 정기 상영을 함께 운영해요. 회원가입은 무료이고, 연회비 1만 원 정회원이면 장비를 빌리고 대관료 50% 감면도 받아요.',
+      meta:['화~금 09~21시 · 토·일 09~16시','월요일·공휴일 휴관 · 031-671-9830']
+    },
+    {
+      id:'n-media-2', cat:'edu', emoji:'🎄', org:'안성미디어센터',
+      title:'12월 미디어 페스티벌 — 가족 원데이 클래스',
+      url:'https://www.asmedia.or.kr/app/edu/list',
+      end:'2026-12-04T12:00:00+09:00',
+      desc:'12.5(토)·12.12(토) 안성미디어센터 라디오스튜디오에서 여는 가족 체험 클래스예요. AI로 우리 가족 캐럴 만들기와 AI 시네마 굿즈 만들기는 무료, 크리스마스 시네마 라디오와 영화 더빙은 5,000원이에요. 2인 이상 가족이면 6~7세부터 함께할 수 있고, 신청은 홈페이지에서 선착순으로 받아요.',
+      meta:['12.5(토)·12.12(토) · 라디오스튜디오','무료 2개·5,000원 2개 · 031-671-9830']
+    },
+    {
+      id:'n-media-3', cat:'event', emoji:'🍿', org:'안성미디어센터',
+      title:'「겨울왕국2」 시네마 테라피 + 하바리움',
+      url:'https://www.asmedia.or.kr/app/cinematherapy/view/661',
+      end:'2026-12-04T10:00:00+09:00',
+      desc:'12.5(토) 오전 10시~오후 1시, 안성맞춤아트홀 4층 문화살롱에서 겨울왕국2를 감상하고 영화에서 느낀 감정을 꽃과 색으로 담는 하바리움을 만들어요. 참가비는 무료이고 6세 이상 초등생 포함 가족 26팀을 선착순으로 모집해요.',
+      meta:['신청 11.24 ~ 12.4(금) 10:00','12.5(토) 10:00 · 문화살롱']
+    },
+    {
+      id:'n-media-4', cat:'benefit', emoji:'📼', org:'안성미디어센터',
+      title:'12월 아날로그 영상 → 디지털 변환 신청',
+      url:'https://www.asmedia.or.kr/board/15/13166',
+      end:'2026-12-05T18:00:00+09:00',
+      desc:'집에 잠자고 있는 VHS(16mm)·8mm·6mm 테이프를 디지털 파일로 바꿔 드려요. 12.5(토) 오후 6시까지 홈페이지에서 신청하면 되고, 매달 5명 선착순이에요. 1인당 테이프 3개까지, 개당 1,000원이고 변환 파일을 담을 USB(64GB 이상)를 챙겨 방문하면 돼요.',
+      meta:['12.1(화) 10시 ~ 12.5(토) 18시','1인 3개 · 개당 1,000원 · 연 1회']
     },
     {
       id:'n-insta-1', cat:'insta', emoji:'📸', org:'@anseong_city', title:'안성시청 인스타그램 “안녕안성”',
