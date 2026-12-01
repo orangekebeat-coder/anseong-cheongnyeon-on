@@ -9,7 +9,7 @@
   const BRAND = { region: '안성', name: '안성청년ON' };
 
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v4';
+  window.CHEONGNYEON_ON_VERSION = 'v5';
 
   /* ────────────────────────── 1. 데이터 ────────────────────────── */
   const REGIONS = ['공도읍','안성1동','안성2동','안성3동','대덕면','미양면','보개면','서운면','양성면','원곡면','일죽면','죽산면','삼죽면','금광면','고삼면','안성 외'];
@@ -144,6 +144,58 @@
   }
   function ava (name, cls) {
     return '<span class="ava ' + (cls || '') + '" style="background:' + avatarColor(name) + '" aria-hidden="true">' + esc(initial(name)) + '</span>';
+  }
+
+  /* 마감일까지 남은 날 (한국 시간 기준 날짜 차이) */
+  function ddayChip (iso) {
+    const end = new Date(iso).getTime();
+    if (isNaN(end)) return '';
+    const now = Date.now();
+    if (end < now) return '<span class="dday is-done">마감</span>';
+    const dayNo = (t) => Math.floor((t + 9 * HOUR) / DAY);
+    const left = dayNo(end) - dayNo(now);
+    if (left <= 0) return '<span class="dday is-urgent">오늘 마감</span>';
+    return '<span class="dday' + (left <= 3 ? ' is-urgent' : '') + '">D-' + left + '</span>';
+  }
+
+  /* ────────────────────────── 3-c. 공유하기 ────────────────────────── */
+  const SHARE_URL = 'https://orangekebeat-coder.github.io/anseong-cheongnyeon-on/';
+  const SHARE_TEXT = '안성 청년 커뮤니티·일자리·청년소식, 안성청년ON에서 한 번에 봐요.';
+
+  function copyShareLink () {
+    const done = () => toast('링크가 복사됐어요! 친구에게 공유해 보세요');
+    const fallback = () => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = SHARE_URL;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '0';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) done();
+        else toast('주소창의 링크를 복사해 친구에게 보내 주세요');
+      } catch (e) {
+        toast('주소창의 링크를 복사해 친구에게 보내 주세요');
+      }
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(SHARE_URL).then(done).catch(fallback);
+    } else fallback();
+  }
+
+  function shareApp () {
+    if (navigator.share) {
+      navigator.share({ title: '안성청년ON', text: SHARE_TEXT, url: SHARE_URL }).catch((err) => {
+        if (err && err.name === 'AbortError') return;   // 사용자가 그냥 닫은 경우
+        copyShareLink();
+      });
+      return;
+    }
+    copyShareLink();
   }
 
   /* ────────────────────────── 3-b. 태그 ────────────────────────── */
@@ -336,9 +388,17 @@
   }
 
   /* ────────────────────────── 5-c. 일자리 ────────────────────────── */
-  /* 공식 링크는 2026-11-30에 HTTP 200과 내용을 직접 확인한 주소만 넣는다 */
+  /* 공식 링크는 2026-12-01에 HTTP 200과 내용을 직접 확인한 주소만 넣는다 */
   const JOB_LINK_CATS = { policy:'청년정책', hire:'채용', support:'지원' };
   const JOB_LINKS = [
+    {
+      id:'jo0', cat:'support', emoji:'🎓', org:'안성시 사회복지과',
+      title:'2026 안성시 청년 역량강화 기회지원 — 어학·자격시험 응시료',
+      url:'https://www.anseong.go.kr/portal/saeol/gosiView.do?mId=0501040000&notAncmtMgtNo=73916',
+      end:'2026-12-04T18:00:00+09:00',
+      desc:'안성시 거주 만 19~39세 미취업 청년에게 어학·자격시험 응시료를 실비로 1인 최대 30만 원 지원해요. 2025.12.1 이후 응시한 시험(어학 19종·한국사·국가기술자격 등 1,005종)이 대상이고, 예산이 소진되면 조기 마감되며 잔여예산이 생기면 12.1(화) 9시부터 재모집해요.',
+      meta:['접수 ~12.4(금) 18:00','잡아바어플라이 신청 · 문의 031-678-6857']
+    },
     {
       id:'jo1', cat:'policy', emoji:'💼', org:'안성청년포털',
       title:'안성 청년 일자리·농업 지원사업',
@@ -398,6 +458,7 @@
           '<div class="of-head">' +
             '<span class="of-cat of-cat-' + o.cat + '">' + esc(JOB_LINK_CATS[o.cat] || '') + '</span>' +
             '<span class="of-org">' + esc(o.org) + '</span>' +
+            (o.end ? ddayChip(o.end) : '') +
           '</div>' +
           '<h3 class="of-title">' + esc(o.title) + '</h3>' +
         '</div>' +
@@ -532,9 +593,26 @@
     { key:'edu', label:'배움e 교육' },
     { key:'insta', label:'시청 인스타' },
     { key:'show', label:'공연' },
+    { key:'event', label:'행사·모임' },
     { key:'benefit', label:'청년혜택' }
   ];
   const NEWS = [
+    {
+      id:'n-event-1', cat:'event', emoji:'🤝', org:'안성시 사회복지과',
+      title:'2026 안성청년 네트워킹 데이 「우리 사이, 플러스+」 참가자 모집',
+      url:'https://www.anseong.go.kr/portal/saeol/gosiView.do?notAncmtMgtNo=75185&mId=0501040000',
+      end:'2026-12-02T23:59:00+09:00',
+      desc:'12.17(목) 19~21시 청년문화공간 청년톡톡에서 열리는 청년 네트워킹 행사예요. 안성에 살거나 관내 직장·사업장에 다니는 19~39세 미혼청년 30명(남 15·여 15)을 모집하고, 참가신청서를 이메일이나 QR로 내면 돼요.',
+      meta:['모집 11.18(수) ~ 12.2(수)','12.17(목) 19:00 · 청년톡톡']
+    },
+    {
+      id:'n-ben-0', cat:'benefit', emoji:'🎓', org:'안성시 사회복지과',
+      title:'2026 안성시 청년 역량강화 기회지원 — 응시료 최대 30만 원',
+      url:'https://www.anseong.go.kr/portal/saeol/gosiView.do?mId=0501040000&notAncmtMgtNo=73916',
+      end:'2026-12-04T18:00:00+09:00',
+      desc:'어학·자격시험 응시료를 실비로 1인 최대 30만 원까지 돌려받아요. 안성시 거주 19~39세(1986~2007년생) 미취업 청년이 대상이고, 응시일 당시 미취업이면 신청할 수 있어요. 예산이 소진되면 조기 마감되고, 잔여예산이 생기면 12.1(화) 9시부터 재모집해요.',
+      meta:['접수 ~12.4(금) 18:00 · 예산 소진 시 조기 마감','잡아바어플라이 신청 · 문의 031-678-6857']
+    },
     {
       id:'n-edu-1', cat:'edu', emoji:'🎓', org:'안성시 평생학습', title:'안성 배움e — 평생학습 포털',
       url:'https://www.anseong.go.kr/edu/main.do',
@@ -593,7 +671,8 @@
       id:'n-ben-5', cat:'benefit', emoji:'🎨', org:'청년톡톡', title:'청년톡톡 프로그램 신청',
       url:'https://www.anseong.go.kr/youth/talkProgram/list.do?mId=0502000000',
       desc:'청년튜터 클래스·원데이 프로그램 신청 페이지예요. 지금은 12월 크리스마스 클래스(초콜릿·케이크·스노우볼 만들기)를 모집해요.',
-      meta:['신청기간 2026.11.20 ~ 12.06','문의 031-678-6848']
+      meta:['신청기간 2026.11.20 ~ 12.06','문의 031-678-6848'],
+      end:'2026-12-06T23:59:00+09:00'
     },
     {
       id:'n-ben-6', cat:'benefit', emoji:'🤝', org:'안성청년포털', title:'청년 동아리 활동지원 “끼리끼리”',
@@ -622,6 +701,7 @@
           '<div class="news-head">' +
             '<span class="news-cat news-cat-' + n.cat + '">' + esc(newsCatLabel(n.cat)) + '</span>' +
             '<span class="news-org">' + esc(n.org) + '</span>' +
+            (n.end ? ddayChip(n.end) : '') +
           '</div>' +
           '<h2 class="news-title">' + esc(n.title) + '</h2>' +
         '</div>' +
@@ -971,6 +1051,7 @@
     $('#promo-cta').addEventListener('click', () => openComposePromo('사장님 홍보'));
     $('#promo-write').addEventListener('click', () => openComposePromo('맛집 추천'));
     $('#me-btn').addEventListener('click', openProfile);
+    $('#share-btn').addEventListener('click', shareApp);
     $('#brand').addEventListener('click', (e) => { e.preventDefault(); switchTab('threads'); });
 
     // 홍보게시판 필터
