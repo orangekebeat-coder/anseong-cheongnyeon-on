@@ -9,7 +9,7 @@
   const BRAND = { region: '안성', name: '안성청년ON' };
 
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v12';
+  window.CHEONGNYEON_ON_VERSION = 'v13';
 
   // 공용 DB(Supabase) — 공개용 publishable 키만 쓴다. service_role 키는 절대 프론트에 넣지 않는다.
   const SUPABASE_URL = 'https://tsxkskpchbldfwvdtuoz.supabase.co';
@@ -766,6 +766,30 @@
   ];
   const NEWS = [
     {
+      id:'n-edu-3', cat:'edu', emoji:'🎂', org:'청년톡톡 · 안성배움e',
+      title:'청년톡톡 크리스마스 클래스 — 케이크 & 디핑소스 만들기',
+      url:'https://www.anseong.go.kr/edu/portal/edu/eduLctre/eduLctreView.do?mId=1400000000&eduLctreNo=5090&eduInsttNo=13',
+      end:'2026-12-06T23:50:00+09:00',
+      desc:'12.14(월) 저녁 7~9시 청년문화공간 청년톡톡에서 블루베리 케이크와 디핑소스를 만들어요. 안성시 생활권 19~39세 청년 8명을 뽑고 수강료는 무료예요. 12월 크리스마스 클래스 3개 중 하나로, 배움e에서 신청하면 12.7(월) 추첨으로 선정해요.',
+      meta:['신청 11.20 ~ 12.6(일) 23:50','12.14(월) 19:00 · 8명 · 무료']
+    },
+    {
+      id:'n-edu-4', cat:'edu', emoji:'🧼', org:'청년톡톡 · 안성배움e',
+      title:'청년톡톡 크리스마스 클래스 — 스노우볼 & 블루베리 비누',
+      url:'https://www.anseong.go.kr/edu/portal/edu/eduLctre/eduLctreView.do?mId=1400000000&eduLctreNo=5089&eduInsttNo=13',
+      end:'2026-12-06T23:50:00+09:00',
+      desc:'12.16(수) 저녁 7~9시 청년톡톡에서 블루베리 비누와 스노우볼을 만들어요. 19~39세 청년 10명 추첨, 수강료는 무료예요. 배움e에서 12.6(일) 23:50까지 접수하고 12.7(월)에 추첨해요.',
+      meta:['신청 11.20 ~ 12.6(일) 23:50','12.16(수) 19:00 · 10명 · 무료']
+    },
+    {
+      id:'n-edu-5', cat:'edu', emoji:'🍫', org:'청년톡톡 · 안성배움e',
+      title:'청년톡톡 크리스마스 클래스 — 오란다 & 초콜릿 만들기',
+      url:'https://www.anseong.go.kr/edu/portal/edu/eduLctre/eduLctreView.do?mId=1400000000&eduLctreNo=5092&eduInsttNo=13',
+      end:'2026-12-06T23:50:00+09:00',
+      desc:'12.18(금) 오전 10~12시 청년톡톡에서 블루베리 오란다와 초콜릿을 만들어요. 19~39세 청년 8명 추첨, 수강료는 무료예요. 다른 두 클래스와 함께 배움e에서 접수하고 마감은 12.6(일) 23:50이에요.',
+      meta:['신청 11.20 ~ 12.6(일) 23:50','12.18(금) 10:00 · 8명 · 무료']
+    },
+    {
       id:'n-event-1', cat:'event', emoji:'🤝', org:'안성시 사회복지과',
       title:'2026 안성청년 네트워킹 데이 「우리 사이, 플러스+」 참가자 모집',
       url:'https://www.anseong.go.kr/portal/saeol/gosiView.do?notAncmtMgtNo=75185&mId=0501040000',
@@ -869,9 +893,8 @@
     {
       id:'n-ben-5', cat:'benefit', emoji:'🎨', org:'청년톡톡', title:'청년톡톡 프로그램 신청',
       url:'https://www.anseong.go.kr/youth/talkProgram/list.do?mId=0502000000',
-      desc:'청년튜터 클래스·원데이 프로그램 신청 페이지예요. 지금은 12월 크리스마스 클래스(초콜릿·케이크·스노우볼 만들기)를 모집해요.',
-      meta:['신청기간 2026.11.20 ~ 12.06','문의 031-678-6848'],
-      end:'2026-12-06T23:59:00+09:00'
+      desc:'청년튜터·원데이·다회차 프로그램을 모아 둔 신청 페이지예요. 지금 접수중인 클래스와 지난 프로그램, 월별 모집 일정을 함께 볼 수 있어요. 이번 달 클래스 상세는 아래 크리스마스 카드에서 확인하세요.',
+      meta:['매달 초 새 프로그램 모집','문의 031-678-6848']
     },
     {
       id:'n-ben-6', cat:'benefit', emoji:'🤝', org:'안성청년포털', title:'청년 동아리 활동지원 “끼리끼리”',
@@ -881,7 +904,7 @@
     },
     {
       id:'n-ben-7', cat:'benefit', emoji:'📢', org:'안성청년포털', title:'안성시 청년소식 게시판',
-      url:'https://www.anseong.go.kr/youth/bbs/list.do?mId=0403000000',
+      url:'https://www.anseong.go.kr/youth/bbs/list.do?ptIdx=433&mId=0403000000',
       desc:'청년정책·행사·모집 공고가 새로 올라오는 게시판이에요. 마감이 있는 소식은 여기서 먼저 확인하세요.',
       meta:['새 공고 확인용']
     }
