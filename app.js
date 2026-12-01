@@ -750,6 +750,7 @@
     const el = $('[data-post="' + id + '"]');
     if (!p || !el) return;
     el.outerHTML = p.kind === 'thread' ? threadCard(p) : p.kind === 'job' ? jobCard(p) : promoCard(p);
+    updateFab();
   }
 
   /* ────────────────────────── 5-b. 안성청년소식 ────────────────────────── */
@@ -1358,6 +1359,7 @@
         replyState[id] = { cid: act.dataset.cid, who: act.dataset.who };
         if (openIds.indexOf(id) < 0) openIds.push(id);
         rerenderPost(id);
+        updateFab();
         const input = $('[data-post="' + id + '"] .cm-form input');
         if (input) setTimeout(() => input.focus(), 60);
         return;
