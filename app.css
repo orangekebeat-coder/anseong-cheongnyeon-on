@@ -387,6 +387,29 @@ img{display:block;max-width:100%;}
 .promo-cta-txt span{display:block;font-size:11.5px;color:var(--ink-3);margin-top:2px;line-height:1.4;}
 .promo-cta .chev{color:var(--ink-4);}
 
+/* 홍보게시판 사진 — 카드에서는 4:3 으로 가지런히, 누르면 크게 본다 */
+.promo-photo{display:block;width:100%;margin-top:10px;padding:0;border:0;border-radius:14px;overflow:hidden;background:#F4F6F8;aspect-ratio:4/3;line-height:0;cursor:zoom-in;}
+.promo-photo img{display:block;width:100%;height:100%;object-fit:cover;}
+.promo-photo:active{transform:scale(.995);}
+
+/* 글쓰기 시트의 사진 첨부 */
+.photo-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
+.photo-add{display:flex;align-items:center;justify-content:center;width:100%;height:46px;border-radius:13px;background:#fff;border:1.4px dashed var(--line-2);color:var(--ink-2);font-size:13px;font-weight:700;letter-spacing:-0.02em;cursor:pointer;transition:background .15s ease, border-color .15s ease;}
+.photo-add:active{background:#FAFCFB;border-color:var(--mint-500);}
+.photo-add.is-busy{color:var(--ink-3);border-style:solid;}
+.photo-prev{position:relative;border-radius:14px;overflow:hidden;background:#F4F6F8;}
+.photo-prev img{display:block;width:100%;max-height:210px;object-fit:cover;}
+.photo-del{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:999px;background:rgba(18,24,32,.62);color:#fff;display:flex;align-items:center;justify-content:center;}
+.photo-del .ic{width:14px;height:14px;stroke-width:2.8;}
+.photo-meta{position:absolute;left:8px;bottom:8px;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:7px;background:rgba(18,24,32,.55);color:#fff;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;}
+
+/* 사진 크게 보기 */
+.lb{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,14,18,.92);opacity:0;transition:opacity .2s ease;}
+.lb.is-on{opacity:1;}
+.lb-img{max-width:100%;max-height:100%;border-radius:12px;object-fit:contain;box-shadow:0 24px 60px -20px rgba(0,0,0,.8);cursor:zoom-out;}
+.lb-close{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:14px;width:38px;height:38px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;display:flex;align-items:center;justify-content:center;}
+.lb-close .ic{width:18px;height:18px;stroke-width:2.6;}
+
 /* ───────────── 안성청년소식 ───────────── */
 .news-list{display:flex;flex-direction:column;gap:10px;}
 #news-filters .filter{padding:0 12px;font-size:12.5px;}

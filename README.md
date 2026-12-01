@@ -4,6 +4,7 @@
 GitHub Pages(<https://orangekebeat-coder.github.io/anseong-cheongnyeon-on/>)도 그대로 열립니다.
 
 - 커뮤니티(스레드) · 홍보게시판 · 일자리(청년정책/공식 채용정보 + 동네 구인·구직) · 청년소식 4개 탭
+- 홍보게시판 글에는 **사진 1장(선택)** 을 붙일 수 있습니다. 폰 사진은 올리기 전에 canvas로 긴 변 900px·JPEG(목표 200KB)로 줄이고, Supabase Storage `promo-images` 버킷에 올려 공개 URL을 `posts.image_url` 에 저장합니다. Storage가 막힌 환경에서는 작은 data URL로 대신 저장하고, 피드 카드에서 사진을 누르면 라이트박스로 크게 볼 수 있습니다.
 - 상단 `공유` 버튼: 모바일에서는 기본 공유 시트(카톡·인스타 등), 그 외에는 링크 복사 + 토스트
 - 청년소식의 마감 있는 공고는 카드에 D-day 칩(D-3, D-1, 오늘 마감)이 자동으로 표시됩니다.
 - 일자리·청년소식의 공식 링크는 2026-12-01 기준 HTTP 200과 내용을 확인한 주소만 넣었습니다.
@@ -17,6 +18,7 @@ v6부터 글·댓글·답글·좋아요는 기기(localStorage)가 아니라 **�
 - 프로젝트: `anseong-cheongnyeon-on` (ref `tsxkskpchbldfwvdtuoz`, 리전 `ap-northeast-2` 서울, Free 플랜)
 - 프론트엔드는 공개용 publishable 키(`sb_publishable_…`)만 사용합니다. **service_role 키는 절대 넣지 마세요.**
 - 테이블: `posts` · `comments` · `post_likes` (스키마·RLS 전문은 `supabase/schema.sql`)
+- Storage: 공개 버킷 `promo-images` (누구나 업로드·공개 읽기, 한 장 512KB, JPEG/PNG/WebP). 글에는 공개 URL만 남기고 파일 삭제 권한은 열지 않았습니다.
 - RLS: 읽기/쓰기는 누구나, 삭제는 요청 헤더 `x-client-id` 가 글의 `client_id` 와 같을 때만(본인 글만).
   기기 고유 id는 처음 실행할 때 만들어 `localStorage` 의 `cheongnyeon-on.client.v1` 에 남습니다.
 - `likes_count` 는 `post_likes` 를 원본으로 트리거가 자동 집계합니다.
@@ -25,7 +27,7 @@ v6부터 글·댓글·답글·좋아요는 기기(localStorage)가 아니라 **�
 
 ## 에셋 버전
 
-앱을 고칠 때는 `index.html`의 `app.css?v=`, `app.js?v=`와 `sw.js`의 `CACHE`(`cheongnyeon-on-vN`), `app.js`의 `CHEONGNYEON_ON_VERSION`을 함께 올립니다. 현재 v10 / `?v=14`.
+앱을 고칠 때는 `index.html`의 `app.css?v=`, `app.js?v=`와 `sw.js`의 `CACHE`(`cheongnyeon-on-vN`), `app.js`의 `CHEONGNYEON_ON_VERSION`을 함께 올립니다. 현재 v11 / `?v=15`.
 외부 CDN(`@supabase/supabase-js`)과 Supabase API 요청은 서비스 워커가 가로채지 않습니다(다른 출처는 그대로 통과).
 
 ## 지역 확장 메모

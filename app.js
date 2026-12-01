@@ -9,7 +9,7 @@
   const BRAND = { region: '안성', name: '안성청년ON' };
 
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v10';
+  window.CHEONGNYEON_ON_VERSION = 'v11';
 
   // 공용 DB(Supabase) — 공개용 publishable 키만 쓴다. service_role 키는 절대 프론트에 넣지 않는다.
   const SUPABASE_URL = 'https://tsxkskpchbldfwvdtuoz.supabase.co';
@@ -114,7 +114,7 @@
     if (r.board === 'promo') {
       return Object.assign(base, {
         kind:'promo', type: r.tag || '맛집 추천', shop: meta.shop || r.author_name || '',
-        benefit: r.highlight || '', body: r.body || ''
+        benefit: r.highlight || '', body: r.body || '', image: r.image_url || ''
       });
     }
     if (r.board === 'job') {
@@ -488,6 +488,9 @@
         '<span class="promo-shop">' + esc(p.shop) + '</span>' +
         '<span class="promo-region"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>' + esc(p.region) + '</span>' +
       '</div>' +
+      (p.image ? '<button class="promo-photo" type="button" data-act="photo" data-id="' + p.id + '" aria-label="' + esc(p.shop) + ' 사진 크게 보기">' +
+        '<img src="' + esc(p.image) + '" alt="' + esc(p.shop) + ' 사진" loading="lazy" decoding="async" />' +
+      '</button>' : '') +
       '<p class="promo-benefit' + (isFood ? ' is-food' : '') + '"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>' + esc(p.benefit) + '</span></p>' +
       (p.body ? '<p class="promo-body">' + esc(p.body) + '</p>' : '') +
       '<div class="promo-foot">' +
@@ -934,6 +937,116 @@
     return wrap;
   }
 
+  /* ────────────────────────── 6-b. 홍보 사진 ──────────────────────────
+     폰에서 찍은 고화질 사진도 빠르게 올라가도록 canvas 로 줄여서 올린다.
+     Storage(promo-images 버킷)에 올린 공개 URL 을 posts.image_url 에 저장하고,
+     Storage 가 막힌 환경에서는 아주 작은 data URL 로 대신 저장한다. */
+  const PHOTO_MAX_SIDE = 900;             // 긴 변 최대 900px
+  const PHOTO_TARGET_BYTES = 200 * 1024;  // 목표 200KB (data URL 로도 저장될 수 있는 크기)
+  const PHOTO_INLINE_MAX = 290000;        // posts.image_url 길이 상한(300000자) 안쪽
+
+  function photoToCanvas (img, scale) {
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';               // 투명 PNG 도 흰 배경으로 눌러 JPEG 로 만든다
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    return canvas;
+  }
+  function canvasJpeg (canvas, quality) {
+    return new Promise((resolve) => {
+      if (!canvas.toBlob) { resolve(null); return; }
+      canvas.toBlob((b) => resolve(b), 'image/jpeg', quality);
+    });
+  }
+  function blobToDataUrl (blob) {
+    return new Promise((resolve) => {
+      try {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result || ''));
+        fr.onerror = () => resolve('');
+        fr.readAsDataURL(blob);
+      } catch (e) { resolve(''); }
+    });
+  }
+
+  /* 파일 → { blob, preview, bytes }. 읽지 못하면 null */
+  async function compressPhoto (file) {
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = () => reject(new Error('decode'));
+        im.src = objectUrl;
+      });
+      const long = Math.max(img.width, img.height) || 1;
+      let scale = Math.min(1, PHOTO_MAX_SIDE / long);
+      let canvas = photoToCanvas(img, scale);
+      let quality = 0.75;
+      let blob = await canvasJpeg(canvas, quality);
+      let tries = 0;
+      while (blob && blob.size > PHOTO_TARGET_BYTES && tries < 6) {
+        tries++;
+        if (quality > 0.5) quality -= 0.1;
+        else { scale *= 0.85; canvas = photoToCanvas(img, scale); }
+        blob = await canvasJpeg(canvas, quality);
+      }
+      if (!blob) return null;
+      return { blob: blob, preview: URL.createObjectURL(blob), bytes: blob.size };
+    } catch (e) {
+      return null;
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+
+  /* Storage 업로드 → 공개 URL. Storage 가 막혀 있으면 data URL 로 대신한다 */
+  async function uploadPromoPhoto (blob) {
+    if (!blob) return '';
+    if (initCloud()) {
+      try {
+        const path = clientId().replace(/[^a-zA-Z0-9]/g, '').slice(0, 12) + '/' + newId() + '.jpg';
+        const up = await CLOUD.client.storage.from('promo-images')
+          .upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false });
+        if (up.error) throw up.error;
+        const pub = CLOUD.client.storage.from('promo-images').getPublicUrl(path);
+        const url = pub && pub.data && pub.data.publicUrl;
+        if (url) return url;
+      } catch (e) {}
+    }
+    const inline = await blobToDataUrl(blob);
+    return (inline && inline.length <= PHOTO_INLINE_MAX) ? inline : '';
+  }
+
+  /* 사진 크게 보기 — 화면을 덮는 라이트박스. 사진이나 × 를 누르면 닫힌다 */
+  function openPhoto (src, alt) {
+    if (!src) return;
+    const box = document.createElement('div');
+    box.className = 'lb';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', alt || '사진 크게 보기');
+    box.innerHTML =
+      '<button class="lb-close" type="button" aria-label="닫기"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>' +
+      '<img class="lb-img" alt="' + esc(alt || '사진') + '" src="' + esc(src) + '" />';
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    const close = () => {
+      box.classList.remove('is-on');
+      document.removeEventListener('keydown', onKey);
+      setTimeout(() => { if (box.parentNode) box.parentNode.removeChild(box); }, 200);
+    };
+    box.addEventListener('click', (e) => {
+      if (e.target.closest('.lb-close') || e.target.classList.contains('lb-img') || e.target === box) close();
+    });
+    document.body.appendChild(box);
+    requestAnimationFrame(() => box.classList.add('is-on'));
+    document.addEventListener('keydown', onKey);
+  }
+
   /* ────────────────────────── 7. 쓰기 시트 ────────────────────────── */
   function openComposeThread () {
     let tag = '일상';
@@ -1028,6 +1141,14 @@
         '<div class="form-field"><label class="form-label" for="pr-body">소개글</label>' +
           '<textarea class="textarea" id="pr-body" maxlength="300" placeholder="어떤 가게인지, 어떤 점이 좋은지 알려주세요."></textarea>' +
           '<span class="count" id="pr-count">0/300</span></div>' +
+        '<div class="form-field"><span class="form-label">사진 (선택)</span>' +
+          '<input class="photo-input" id="pr-photo" type="file" accept="image/*" aria-label="사진 첨부" />' +
+          '<label class="photo-add" id="pr-photo-add" for="pr-photo">📷 사진 1장 첨부 (선택)</label>' +
+          '<div class="photo-prev" id="pr-photo-prev" hidden>' +
+            '<img id="pr-photo-img" alt="첨부한 사진 미리보기" />' +
+            '<span class="photo-meta" id="pr-photo-meta"></span>' +
+            '<button class="photo-del" type="button" id="pr-photo-del" aria-label="사진 삭제"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>' +
+          '</div></div>' +
         '<p class="sheet-note"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>홍보게시판에 바로 올라가요.</p>' +
         '<button class="btn btn-primary btn-lg" type="button" id="pr-submit">올리기</button>',
       onMount: (wrap) => {
@@ -1035,6 +1156,51 @@
         const benefit = $('#pr-benefit');
         const body = $('#pr-body');
         const cnt = $('#pr-count');
+
+        /* 사진 1장 — 고른 사진은 바로 줄이고 미리보기를 보여준다 */
+        let photo = null;
+        const photoInput = $('#pr-photo');
+        const photoAdd = $('#pr-photo-add');
+        const photoPrev = $('#pr-photo-prev');
+        const photoImg = $('#pr-photo-img');
+        const photoMeta = $('#pr-photo-meta');
+        const paintPhoto = () => {
+          if (photo) {
+            photoImg.src = photo.preview;
+            photoMeta.textContent = Math.max(1, Math.round(photo.bytes / 1024)) + 'KB';
+            photoPrev.hidden = false;
+            photoAdd.hidden = true;
+          } else {
+            photoPrev.hidden = true;
+            photoAdd.hidden = false;
+            photoImg.removeAttribute('src');
+            photoMeta.textContent = '';
+          }
+        };
+        paintPhoto();
+        const dropPhoto = () => {
+          if (photo && photo.preview) URL.revokeObjectURL(photo.preview);
+          photo = null;
+          photoInput.value = '';
+          paintPhoto();
+        };
+        photoInput.addEventListener('change', async () => {
+          const f = photoInput.files && photoInput.files[0];
+          if (!f) return;
+          if (!/^image\//.test(f.type || '')) { toast('사진 파일만 첨부할 수 있어요'); photoInput.value = ''; return; }
+          photoAdd.classList.add('is-busy');
+          photoAdd.textContent = '사진 준비 중…';
+          const res = await compressPhoto(f);
+          photoAdd.classList.remove('is-busy');
+          photoAdd.textContent = '📷 사진 1장 첨부 (선택)';
+          if (!res) { toast('이 사진은 첨부하지 못했어요. 다른 사진으로 해보세요'); photoInput.value = ''; return; }
+          if (photo && photo.preview) URL.revokeObjectURL(photo.preview);
+          photo = res;
+          photoInput.value = '';
+          paintPhoto();
+        });
+        $('#pr-photo-del').addEventListener('click', dropPhoto);
+
         const syncLabel = () => {
           if (type === '사장님 홍보') {
             label.textContent = '청년 혜택 한 줄';
@@ -1059,11 +1225,17 @@
           if (ben.length < 2) { toast('한 줄 소개를 입력해 주세요'); benefit.focus(); return; }
           const btn = $('#pr-submit');
           btn.disabled = true;
+          let imageUrl = '';
+          if (photo) {
+            btn.textContent = '사진 올리는 중…';
+            imageUrl = await uploadPromoPhoto(photo.blob);
+            if (!imageUrl) toast('사진은 올리지 못해 글로만 올라가요');
+          }
           btn.textContent = '올리는 중…';
           const data = await insertPost({
             id: newId(), board: 'promo', tag: type, region: $('#pr-region').value,
             highlight: ben, body: body.value.trim(), author_name: me(), author_region: myRegion(),
-            client_id: clientId(), meta: { shop: shop }
+            client_id: clientId(), meta: { shop: shop }, image_url: imageUrl || null
           });
           if (!data) { btn.disabled = false; btn.textContent = '올리기'; return; }
           state.promos.unshift(rowToPost(data));
@@ -1353,6 +1525,11 @@
       const id = act.dataset.id;
 
       if (kind === 'like') { toggleLike(id, act); return; }
+      if (kind === 'photo') {
+        const p = findPost(id);
+        if (p && p.image) openPhoto(p.image, (p.shop || '홍보') + ' 사진');
+        return;
+      }
       if (kind === 'cm-toggle') { toggleComments(id); return; }
       if (kind === 'more') { openPostMenu(id); return; }
       if (kind === 'reply') {
