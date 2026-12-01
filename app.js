@@ -9,7 +9,7 @@
   const BRAND = { region: '안성', name: '안성청년ON' };
 
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v13';
+  window.CHEONGNYEON_ON_VERSION = 'v14';
 
   // 공용 DB(Supabase) — 공개용 publishable 키만 쓴다. service_role 키는 절대 프론트에 넣지 않는다.
   const SUPABASE_URL = 'https://tsxkskpchbldfwvdtuoz.supabase.co';
@@ -765,6 +765,14 @@
     { key:'benefit', label:'청년혜택' }
   ];
   const NEWS = [
+    {
+      id:'n-ben-8', cat:'benefit', emoji:'💳', org:'안성시 일자리경제과',
+      title:'안성사랑카드 12월 인센티브 10% 상향 — 누적 100만 원 충전하면 3,000명 추첨',
+      url:'https://www.anseong.go.kr/portal/bbs/view.do?mId=0501010000&bIdx=203165&ptIdx=16',
+      end:'2026-12-31T23:59:00+09:00',
+      desc:'12월 한 달 안성사랑카드 충전 인센티브가 8%에서 10%로 올라요. 월 충전한도는 200만 원이고, 한도를 다 채우면 1인당 20만 원까지 받아요. 12월에 누적 100만 원 이상 충전하면 별도 응모 없이 자동으로 추첨에 들어가 3,000명에게 1월 중 추가 인센티브 1만 원을 더 줘요. 당첨자는 1월 셋째 주에 경기지역화폐 앱과 안성시청 홈페이지에 공개되고, 착한가격업소에서 결제하면 5% 캐시백(월 5만 원)도 함께 받아요. 인센티브·캐시백 유효기간은 지급일부터 3개월이고, 예산이 소진되면 조기 종료돼요.',
+      meta:['12월 한 달 · 충전한도 200만 원 · 1인 최대 20만 원','누적 100만 원 이상 충전 시 3,000명 추첨 · +1만 원','문의 031-678-2435 · 일자리경제과']
+    },
     {
       id:'n-edu-3', cat:'edu', emoji:'🎂', org:'청년톡톡 · 안성배움e',
       title:'청년톡톡 크리스마스 클래스 — 케이크 & 디핑소스 만들기',
