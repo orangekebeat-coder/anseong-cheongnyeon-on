@@ -9,7 +9,7 @@
   const BRAND = { region: '안성', name: '안성청년ON' };
 
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v9';
+  window.CHEONGNYEON_ON_VERSION = 'v10';
 
   // 공용 DB(Supabase) — 공개용 publishable 키만 쓴다. service_role 키는 절대 프론트에 넣지 않는다.
   const SUPABASE_URL = 'https://tsxkskpchbldfwvdtuoz.supabase.co';
@@ -295,7 +295,7 @@
   }
 
   /* ────────────────────────── 3-c. 공유하기 ────────────────────────── */
-  const SHARE_URL = 'https://anseong-on.netlify.app/';
+  const SHARE_URL = 'https://anseongon.vercel.app/';
   const SHARE_TEXT = '안성 청년 커뮤니티·일자리·청년소식, 안성청년ON에서 한 번에 봐요.';
 
   function copyShareLink () {
