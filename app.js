@@ -9,7 +9,7 @@
   const BRAND = { region: '안성', name: '안성청년ON' };
 
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v17';
+  window.CHEONGNYEON_ON_VERSION = 'v18';
 
   // 공용 DB(Supabase) — 공개용 publishable 키만 쓴다. service_role 키는 절대 프론트에 넣지 않는다.
   const SUPABASE_URL = 'https://tsxkskpchbldfwvdtuoz.supabase.co';
@@ -146,7 +146,7 @@
         pay: r.highlight || '', time: meta.time || '', body: r.body || ''
       });
     }
-    return Object.assign(base, { kind:'thread', tag: r.tag || '일상', text: r.body || '' });
+    return Object.assign(base, { kind:'thread', tag: r.tag || '일상', text: r.body || '', image: r.image_url || '' });
   }
   function rowToComment (r) {
     return {
@@ -548,6 +548,9 @@
         '<span class="th-tag-wrap">' + tagPill(p.tag) + '</span>' +
       '</div>' +
       '<p class="th-body">' + esc(p.text) + '</p>' +
+      (p.image ? '<button class="th-photo" type="button" data-act="photo" data-id="' + p.id + '" aria-label="사진 크게 보기">' +
+        '<img src="' + esc(p.image) + '" alt="' + esc(p.author) + ' 사진" loading="lazy" decoding="async" />' +
+      '</button>' : '') +
       '<div class="th-acts">' + likeBtn(p) + cmBtn(p, open) + moreBtn(p) + '</div>' +
       '<div class="th-cm">' + commentBlock(p) + '</div>' +
     '</article>';
@@ -1246,6 +1249,14 @@
         '<div class="form-field"><label class="form-label" for="th-text">내용</label>' +
           '<textarea class="textarea textarea-lg" id="th-text" maxlength="300" placeholder="안성에서 있었던 일, 궁금한 것, 같이 하고 싶은 것 무엇이든 좋아요."></textarea>' +
           '<span class="count" id="th-count">0/300</span></div>' +
+        '<div class="form-field"><span class="form-label">사진 (선택)</span>' +
+          '<input class="photo-input" id="th-photo" type="file" accept="image/*" aria-label="사진 첨부" />' +
+          '<label class="photo-add" id="th-photo-add" for="th-photo">📷 사진 1장 첨부 (선택)</label>' +
+          '<div class="photo-prev" id="th-photo-prev" hidden>' +
+            '<img id="th-photo-img" alt="첨부한 사진 미리보기" />' +
+            '<span class="photo-meta" id="th-photo-meta"></span>' +
+            '<button class="photo-del" type="button" id="th-photo-del" aria-label="사진 삭제"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>' +
+          '</div></div>' +
         '<p class="sheet-note"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>' + esc(myRegion()) + ' 청년들에게 함께 보여요.</p>' +
         '<button class="btn btn-primary btn-lg" type="button" id="th-submit">' + (isEdit ? '수정 완료' : '올리기') + '</button>',
       onMount: (wrap) => {
@@ -1254,6 +1265,57 @@
         if (isEdit) { ta.value = edit.text || ''; cnt.textContent = ta.value.length + '/300'; }
         setTimeout(() => ta.focus(), 260);
         ta.addEventListener('input', () => { cnt.textContent = ta.value.length + '/300'; });
+
+        /* 사진 1장 — 바로 줄여서 올리고, 글에는 사진 주소만 저장한다 */
+        let photo = null;
+        let keptImage = isEdit ? (edit.image || '') : '';
+        const photoInput = $('#th-photo');
+        const photoAdd = $('#th-photo-add');
+        const photoPrev = $('#th-photo-prev');
+        const photoImg = $('#th-photo-img');
+        const photoMeta = $('#th-photo-meta');
+        const paintPhoto = () => {
+          if (photo) {
+            photoImg.src = photo.preview;
+            photoMeta.textContent = Math.max(1, Math.round(photo.bytes / 1024)) + 'KB';
+            photoPrev.hidden = false;
+            photoAdd.hidden = true;
+          } else if (keptImage) {
+            photoImg.src = keptImage;
+            photoMeta.textContent = '기존 사진';
+            photoPrev.hidden = false;
+            photoAdd.hidden = true;
+          } else {
+            photoPrev.hidden = true;
+            photoAdd.hidden = false;
+            photoImg.removeAttribute('src');
+            photoMeta.textContent = '';
+          }
+        };
+        paintPhoto();
+        const dropPhoto = () => {
+          if (photo && photo.preview) URL.revokeObjectURL(photo.preview);
+          photo = null;
+          keptImage = '';
+          photoInput.value = '';
+          paintPhoto();
+        };
+        photoInput.addEventListener('change', async () => {
+          const f = photoInput.files && photoInput.files[0];
+          if (!f) return;
+          if (!/^image\//.test(f.type || '')) { toast('사진 파일만 첨부할 수 있어요'); photoInput.value = ''; return; }
+          photoAdd.classList.add('is-busy');
+          photoAdd.textContent = '사진 준비 중…';
+          const res = await compressPhoto(f);
+          photoAdd.classList.remove('is-busy');
+          photoAdd.textContent = '📷 사진 1장 첨부 (선택)';
+          if (!res) { toast('이 사진은 첨부하지 못했어요. 다른 사진으로 해보세요'); photoInput.value = ''; return; }
+          if (photo && photo.preview) URL.revokeObjectURL(photo.preview);
+          photo = res;
+          photoInput.value = '';
+          paintPhoto();
+        });
+        $('#th-photo-del').addEventListener('click', dropPhoto);
         const tagBox = $('#th-tags');
         const drawTags = () => {
           tagBox.innerHTML = allTags().map((t) => tagChip(t, t === tag)).join('') + TAG_ADD_CHIP;
@@ -1285,9 +1347,17 @@
           const btn = $('#th-submit');
           btn.disabled = true;
           btn.textContent = isEdit ? '저장 중…' : '올리는 중…';
+          let photoUrl = '';
 
           if (isEdit) {
-            const data = await updatePost(edit.id, { tag: tag, body: text });
+            let editImage = keptImage;
+            if (photo) {
+              btn.textContent = '사진 올리는 중…';
+              editImage = await uploadPromoPhoto(photo.blob);
+              if (!editImage) { editImage = keptImage; toast('사진은 올리지 못해 글로만 저장해요'); }
+              btn.textContent = '저장 중…';
+            }
+            const data = await updatePost(edit.id, { tag: tag, body: text, image_url: editImage || null });
             if (!data) { btn.disabled = false; btn.textContent = '수정 완료'; return; }
             applyPostRow(data);
             closeOverlay();
@@ -1299,9 +1369,17 @@
             return;
           }
 
+          if (photo) {
+            btn.textContent = '사진 올리는 중…';
+            const upUrl = await uploadPromoPhoto(photo.blob);
+            if (!upUrl) toast('사진은 올리지 못해 글로만 올라가요');
+            btn.textContent = '올리는 중…';
+            photoUrl = upUrl || '';
+          }
+
           const data = await insertPost({
             id: newId(), board: 'community', tag: tag, region: myRegion(),
-            body: text, author_name: me(), author_region: myRegion(), client_id: clientId()
+            body: text, author_name: me(), author_region: myRegion(), client_id: clientId(), image_url: photoUrl || null
           });
           if (!data) { btn.disabled = false; btn.textContent = '올리기'; return; }
           state.threads.unshift(rowToPost(data));
@@ -1802,7 +1880,7 @@
       if (kind === 'like') { toggleLike(id, act); return; }
       if (kind === 'photo') {
         const p = findPost(id);
-        if (p && p.image) openPhoto(p.image, (p.shop || '홍보') + ' 사진');
+        if (p && p.image) openPhoto(p.image, (p.shop || p.author || '첨부') + ' 사진');
         return;
       }
       if (kind === 'cm-toggle') { toggleComments(id); return; }
