@@ -313,6 +313,12 @@ img{display:block;max-width:100%;}
 .cm-body p{margin-top:2px;font-size:13px;line-height:1.55;color:var(--ink-2);letter-spacing:-0.02em;white-space:pre-wrap;word-break:break-word;}
 .cm-reply-btn{display:inline-flex;align-items:center;gap:3px;margin-top:3px;font-size:11px;font-weight:700;color:var(--ink-4);}
 .cm-reply-btn .ic{width:12px;height:12px;}
+.cm-acts{display:flex;align-items:center;gap:12px;}
+.cm-acts .cm-reply-btn,.cm-acts .c-act{margin-top:0;}
+.c-act{display:inline-flex;align-items:center;gap:3px;margin-top:3px;font-size:11px;font-weight:700;color:var(--ink-4);transition:color .12s ease;}
+.c-act.c-del{color:var(--ink-3);}
+.c-act.c-del:hover{color:var(--pink-ink);}
+.c-act.c-del:active{color:var(--pink-ink);transform:scale(.96);}
 
 .cm-form{display:flex;align-items:center;gap:7px;margin-top:9px;position:relative;}
 .cm-form input{

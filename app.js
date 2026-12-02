@@ -9,7 +9,7 @@
   const BRAND = { region: '안성', name: '안성청년ON' };
 
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v14';
+  window.CHEONGNYEON_ON_VERSION = 'v15';
 
   // 공용 DB(Supabase) — 공개용 publishable 키만 쓴다. service_role 키는 절대 프론트에 넣지 않는다.
   const SUPABASE_URL = 'https://tsxkskpchbldfwvdtuoz.supabase.co';
@@ -128,7 +128,8 @@
   function rowToComment (r) {
     return {
       id: r.id, who: r.author_name || '청년', region: r.author_region || '',
-      text: r.body || '', ts: Date.parse(r.created_at), parentId: r.parent_id || null
+      text: r.body || '', ts: Date.parse(r.created_at), parentId: r.parent_id || null,
+      mine: !!r.client_id && r.client_id === clientId()
     };
   }
 
@@ -427,8 +428,11 @@
           (c.region ? '<span class="th-region">' + esc(c.region) + '</span>' : '') +
           '<span class="t">' + timeAgo(c.ts) + '</span></div>' +
         '<p>' + esc(c.text) + '</p>' +
-        '<button class="cm-reply-btn" type="button" data-act="reply" data-id="' + p.id + '" data-cid="' + c.id + '" data-who="' + esc(c.who) + '">' +
-          '<svg class="ic" aria-hidden="true"><use href="#i-reply"/></svg>답글</button>' +
+        '<div class="cm-acts">' +
+          '<button class="cm-reply-btn" type="button" data-act="reply" data-id="' + p.id + '" data-cid="' + c.id + '" data-who="' + esc(c.who) + '">' +
+            '<svg class="ic" aria-hidden="true"><use href="#i-reply"/></svg>답글</button>' +
+          (c.mine ? '<button class="c-act c-del" type="button" data-act="cm-del" data-id="' + p.id + '" data-cid="' + c.id + '">삭제</button>' : '') +
+        '</div>' +
       '</div>' +
     '</div>';
   }
@@ -1457,6 +1461,28 @@
     }
   }
 
+  async function deleteComment (postId, cid) {
+    if (!window.confirm('이 댓글을 삭제할까요?')) return;
+    if (!initCloud()) { toast('지금은 삭제할 수 없어요. 잠시 후 다시 시도해 주세요'); return; }
+    try {
+      // 서버(RLS)는 요청 헤더 x-client-id 가 댓글 작성자와 같을 때만 지운다
+      const res = await CLOUD.client.from('comments').delete().eq('id', cid).eq('client_id', clientId()).select('id');
+      if (res.error) throw res.error;
+      if (!res.data || !res.data.length) throw new Error('not-mine');
+    } catch (e) {
+      toast('댓글을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요');
+      return;
+    }
+    const list = state.comments[postId] || [];
+    state.comments[postId] = list.filter((c) => c.id !== cid && c.parentId !== cid);
+    const rep = replyState[postId];
+    if (rep && rep.cid === cid) delete replyState[postId];
+    lastSig = '';
+    rerenderPost(postId);
+    toast('댓글을 삭제했어요');
+    scheduleSync(1500);
+  }
+
   async function addComment (postId, text, parentId) {
     const data = await insertComment({
       id: newId(), post_id: postId, parent_id: parentId || null, body: text,
@@ -1594,6 +1620,7 @@
       }
       if (kind === 'cm-toggle') { toggleComments(id); return; }
       if (kind === 'more') { openPostMenu(id); return; }
+      if (kind === 'cm-del') { deleteComment(id, act.dataset.cid); return; }
       if (kind === 'reply') {
         replyState[id] = { cid: act.dataset.cid, who: act.dataset.who };
         if (openIds.indexOf(id) < 0) openIds.push(id);
