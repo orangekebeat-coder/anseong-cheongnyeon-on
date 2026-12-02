@@ -319,6 +319,19 @@ img{display:block;max-width:100%;}
 .c-act.c-del{color:var(--ink-3);}
 .c-act.c-del:hover{color:var(--pink-ink);}
 .c-act.c-del:active{color:var(--pink-ink);transform:scale(.96);}
+.c-act.c-edit{color:var(--ink-3);}
+.c-act.c-edit:hover{color:var(--mint-700);}
+.c-act.c-edit:active{color:var(--mint-700);transform:scale(.96);}
+
+/* 댓글 수정 — 그 자리에서 입력창으로 바뀐다 */
+.cm-edit{display:flex;align-items:center;gap:6px;margin-top:5px;}
+.cm-edit input{
+  flex:1;min-width:0;height:34px;border-radius:10px;border:1.5px solid var(--mint-500);background:#fff;
+  padding:0 10px;font-size:13px;font-weight:500;outline:none;box-shadow:var(--ring);
+}
+.cm-edit .save{flex:none;height:34px;padding:0 11px;border-radius:10px;background:var(--mint-500);color:#fff;font-size:12px;font-weight:800;letter-spacing:-0.02em;}
+.cm-edit .save:active{transform:scale(.95);}
+.cm-edit .cancel{flex:none;height:34px;padding:0 9px;border-radius:10px;background:var(--bg-soft);color:var(--ink-2);font-size:12px;font-weight:700;}
 
 .cm-form{display:flex;align-items:center;gap:7px;margin-top:9px;position:relative;}
 .cm-form input{
@@ -600,6 +613,9 @@ img{display:block;max-width:100%;}
 .sheet-note .ic{width:13px;height:13px;}
 
 .del-list{display:flex;flex-direction:column;gap:8px;margin-top:2px;}
+.edit-btn{display:flex;align-items:center;gap:10px;width:100%;padding:14px;border-radius:14px;background:var(--mint-50);color:var(--mint-700);font-size:14px;font-weight:800;letter-spacing:-0.02em;text-align:left;}
+.edit-btn:active{transform:scale(.99);}
+.edit-btn .ic,.del-btn .ic{width:17px;height:17px;}
 .del-btn{display:flex;align-items:center;gap:10px;width:100%;padding:14px;border-radius:14px;background:#FFF3F3;color:#D14343;font-size:14px;font-weight:800;letter-spacing:-0.02em;text-align:left;}
 .sheet-cancel{width:100%;height:50px;border-radius:14px;background:var(--bg-soft);color:var(--ink-2);font-size:14px;font-weight:700;margin-top:8px;}
 

@@ -9,7 +9,7 @@
   const BRAND = { region: '안성', name: '안성청년ON' };
 
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v15';
+  window.CHEONGNYEON_ON_VERSION = 'v16';
 
   // 공용 DB(Supabase) — 공개용 publishable 키만 쓴다. service_role 키는 절대 프론트에 넣지 않는다.
   const SUPABASE_URL = 'https://tsxkskpchbldfwvdtuoz.supabase.co';
@@ -144,6 +144,10 @@
   function captureInput () {
     const a = document.activeElement;
     if (!a || !a.closest) return null;
+    const edit = a.closest('.cm-edit');
+    if (edit && typeof a.value === 'string') {
+      return { post: edit.dataset.post, cid: edit.dataset.cid, edit: true, value: a.value, pos: a.selectionStart || 0 };
+    }
     const form = a.closest('.cm-form');
     if (form && typeof a.value === 'string' && a.value) {
       return { post: form.dataset.post, value: a.value, pos: a.selectionStart || 0 };
@@ -152,7 +156,9 @@
   }
   function restoreInput (s) {
     if (!s) return;
-    const f = $('.cm-form[data-post="' + s.post + '"] input');
+    const f = $(s.edit
+      ? '.cm-edit[data-cid="' + s.cid + '"] input'
+      : '.cm-form[data-post="' + s.post + '"] input');
     if (!f) return;
     f.value = s.value;
     try { f.focus(); f.setSelectionRange(s.pos, s.pos); } catch (e) {}
@@ -238,6 +244,43 @@
       toast('올리지 못했어요. 네트워크를 확인하고 다시 시도해 주세요');
       return null;
     }
+  }
+
+  /* 내 글·내 댓글 고치기 — 서버(RLS)가 요청 헤더 x-client-id 와 작성자가 같을 때만 바꾼다 */
+  async function updatePost (id, patch) {
+    if (!initCloud()) { toast('공용 게시판에 연결하지 못해 수정하지 못했어요'); return null; }
+    try {
+      const res = await CLOUD.client.from('posts').update(patch)
+        .eq('id', id).eq('client_id', clientId()).select().single();
+      if (res.error) throw res.error;
+      return res.data;
+    } catch (e) {
+      toast('수정하지 못했어요. 네트워크를 확인하고 다시 시도해 주세요');
+      return null;
+    }
+  }
+
+  async function updateComment (postId, cid, body) {
+    if (!initCloud()) { toast('지금은 수정할 수 없어요. 잠시 후 다시 시도해 주세요'); return false; }
+    let data = null;
+    try {
+      const res = await CLOUD.client.from('comments').update({ body: body })
+        .eq('id', cid).eq('client_id', clientId()).select().single();
+      if (res.error) throw res.error;
+      data = res.data;
+    } catch (e) {
+      toast('댓글을 수정하지 못했어요. 잠시 후 다시 시도해 주세요');
+      return false;
+    }
+    const list = state.comments[postId] || [];
+    const item = list.filter((c) => c.id === cid)[0];
+    if (item) { item.text = body; }
+    editCommentId = null;
+    lastSig = '';
+    rerenderPost(postId);
+    toast('댓글을 수정했어요');
+    scheduleSync(1500);
+    return !!data;
   }
 
   async function insertComment (row) {
@@ -397,6 +440,7 @@
 
   let openIds = [];          // 댓글이 펼쳐진 글
   let replyState = {};       // { postId: { cid, who } } 답글 대상
+  let editCommentId = null;  // 지금 고치는 중인 댓글 id
 
   /* ────────────────────────── 5. 렌더 ────────────────────────── */
   function renderMe () {
@@ -421,18 +465,26 @@
   }
 
   function cmItem (p, c) {
-    return '<div class="cm' + (c.parentId ? ' is-reply' : '') + '">' +
+    const editing = editCommentId === c.id;
+    return '<div class="cm' + (c.parentId ? ' is-reply' : '') + '" data-cid="' + c.id + '">' +
       ava(c.who, 'ava-26') +
       '<div class="cm-body">' +
         '<div class="cm-head"><strong>' + esc(c.who) + '</strong>' +
           (c.region ? '<span class="th-region">' + esc(c.region) + '</span>' : '') +
           '<span class="t">' + timeAgo(c.ts) + '</span></div>' +
-        '<p>' + esc(c.text) + '</p>' +
-        '<div class="cm-acts">' +
+        (editing
+          ? '<form class="cm-edit" data-post="' + p.id + '" data-cid="' + c.id + '">' +
+              '<input type="text" maxlength="120" value="' + esc(c.text) + '" aria-label="댓글 수정" />' +
+              '<button class="save" type="submit">저장</button>' +
+              '<button class="cancel" type="button" data-act="cm-edit-cancel" data-id="' + p.id + '" data-cid="' + c.id + '">취소</button>' +
+            '</form>'
+          : '<p>' + esc(c.text) + '</p>') +
+        (editing ? '' : '<div class="cm-acts">' +
           '<button class="cm-reply-btn" type="button" data-act="reply" data-id="' + p.id + '" data-cid="' + c.id + '" data-who="' + esc(c.who) + '">' +
             '<svg class="ic" aria-hidden="true"><use href="#i-reply"/></svg>답글</button>' +
+          (c.mine ? '<button class="c-act c-edit" type="button" data-act="cm-edit" data-id="' + p.id + '" data-cid="' + c.id + '">수정</button>' : '') +
           (c.mine ? '<button class="c-act c-del" type="button" data-act="cm-del" data-id="' + p.id + '" data-cid="' + c.id + '">삭제</button>' : '') +
-        '</div>' +
+        '</div>') +
       '</div>' +
     '</div>';
   }
@@ -686,37 +738,40 @@
     renderJobs();
   }
 
-  function openComposeJob () {
-    let type = jobFilter === '구직' ? '구직' : '구인';
+  function openComposeJob (edit) {
+    const isEdit = !!(edit && edit.id);
+    let type = isEdit ? (edit.type || '구인') : (jobFilter === '구직' ? '구직' : '구인');
+    const startRegion = isEdit ? (edit.region || myRegion()) : myRegion();
     openSheet({
-      title: '구인/구직 글쓰기',
-      sub: '동네 이웃에게 알바·직원 소식을 전해요',
+      title: isEdit ? '구인/구직 글 수정' : '구인/구직 글쓰기',
+      sub: isEdit ? '내용과 조건을 고칠 수 있어요' : '동네 이웃에게 알바·직원 소식을 전해요',
       body:
         '<div class="form-field"><span class="form-label">구분</span><div class="pick-chips" data-pick="job-type">' +
           JOB_TYPES.map((t) => '<button type="button" class="pick' + (t === type ? ' is-on' : '') + '" data-val="' + t + '">' +
             (t === '구인' ? '구인 (알바·직원)' : '구직 (일 찾아요)') + '</button>').join('') +
         '</div></div>' +
         '<div class="form-field"><label class="form-label" for="jb-title">제목</label>' +
-          '<input class="input" id="jb-title" type="text" maxlength="40" placeholder="예) 공도읍 카페 주말 알바 구합니다" /></div>' +
+          '<input class="input" id="jb-title" type="text" maxlength="40" placeholder="예) 공도읍 카페 주말 알바 구합니다" value="' + (isEdit ? esc(edit.title) : '') + '" /></div>' +
         '<div class="form-field"><label class="form-label" for="jb-region">동네</label>' +
           '<select class="select" id="jb-region">' +
-            REGIONS.map((r) => '<option value="' + esc(r) + '"' + (r === myRegion() ? ' selected' : '') + '>' + esc(r) + '</option>').join('') +
+            REGIONS.map((r) => '<option value="' + esc(r) + '"' + (r === startRegion ? ' selected' : '') + '>' + esc(r) + '</option>').join('') +
           '</select></div>' +
         '<div class="job-form-row">' +
           '<div class="form-field"><label class="form-label" for="jb-pay">시급/급여</label>' +
-            '<input class="input" id="jb-pay" type="text" maxlength="20" placeholder="예) 시급 12,000원" /></div>' +
+            '<input class="input" id="jb-pay" type="text" maxlength="20" placeholder="예) 시급 12,000원" value="' + (isEdit ? esc(edit.pay) : '') + '" /></div>' +
           '<div class="form-field"><label class="form-label" for="jb-time">근무시간</label>' +
-            '<input class="input" id="jb-time" type="text" maxlength="24" placeholder="예) 토·일 10:00~16:00" /></div>' +
+            '<input class="input" id="jb-time" type="text" maxlength="24" placeholder="예) 토·일 10:00~16:00" value="' + (isEdit ? esc(edit.time) : '') + '" /></div>' +
         '</div>' +
         '<div class="form-field"><label class="form-label" for="jb-body">상세 내용</label>' +
           '<textarea class="textarea" id="jb-body" maxlength="300" placeholder="하는 일, 조건, 연락 방법을 적어주세요."></textarea>' +
           '<span class="count" id="jb-count">0/300</span></div>' +
         '<p class="sheet-note"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>일자리 탭에 바로 올라가요.</p>' +
-        '<button class="btn btn-primary btn-lg" type="button" id="jb-submit">올리기</button>',
+        '<button class="btn btn-primary btn-lg" type="button" id="jb-submit">' + (isEdit ? '수정 완료' : '올리기') + '</button>',
       onMount: (wrap) => {
         const title = $('#jb-title');
         const body = $('#jb-body');
         const cnt = $('#jb-count');
+        if (isEdit) { body.value = edit.body || ''; cnt.textContent = body.value.length + '/300'; }
         setTimeout(() => title.focus(), 260);
         body.addEventListener('input', () => { cnt.textContent = body.value.length + '/300'; });
         wrap.querySelectorAll('[data-pick="job-type"] .pick').forEach((b) => b.addEventListener('click', () => {
@@ -731,6 +786,24 @@
           if (txt.length < 5) { toast('상세 내용을 조금만 더 적어주세요'); body.focus(); return; }
           const btn = $('#jb-submit');
           btn.disabled = true;
+
+          if (isEdit) {
+            btn.textContent = '저장 중…';
+            const data = await updatePost(edit.id, {
+              tag: type, title: t, region: $('#jb-region').value,
+              highlight: $('#jb-pay').value.trim(), body: txt,
+              meta: { time: $('#jb-time').value.trim() }
+            });
+            if (!data) { btn.disabled = false; btn.textContent = '수정 완료'; return; }
+            applyPostRow(data);
+            closeOverlay();
+            switchTab('jobs');
+            setJobFilter('전체');
+            toast('글을 수정했어요');
+            scheduleSync(1200);
+            return;
+          }
+
           btn.textContent = '올리는 중…';
           const data = await insertPost({
             id: newId(), board: 'job', tag: type, title: t, region: $('#jb-region').value,
@@ -758,6 +831,25 @@
     if (!p || !el) return;
     el.outerHTML = p.kind === 'thread' ? threadCard(p) : p.kind === 'job' ? jobCard(p) : promoCard(p);
     updateFab();
+  }
+
+  /* 서버가 돌려준 글 한 줄을 화면 상태에 반영한다 (수정·재검증 공통) */
+  function applyPostRow (row) {
+    const p = rowToPost(row);
+    const list = p.kind === 'thread' ? state.threads : p.kind === 'job' ? state.jobs : state.promos;
+    const i = list.map((x) => x.id).indexOf(p.id);
+    if (i >= 0) list[i] = p; else list.unshift(p);
+    lastSig = '';
+    return p;
+  }
+
+  /* 내 글을 보드에 맞는 글쓰기 시트로 다시 열어 고치기 */
+  function openEditPost (id) {
+    const p = findPost(id);
+    if (!p || !p.mine) return;
+    if (p.kind === 'job') openComposeJob(p);
+    else if (p.kind === 'promo') openComposePromo(p.type, p);
+    else openComposeThread(p);
   }
 
   /* ────────────────────────── 5-b. 안성청년소식 ────────────────────────── */
@@ -1114,11 +1206,12 @@
   }
 
   /* ────────────────────────── 7. 쓰기 시트 ────────────────────────── */
-  function openComposeThread () {
-    let tag = '일상';
+  function openComposeThread (edit) {
+    const isEdit = !!(edit && edit.id);
+    let tag = (isEdit && edit.tag) ? edit.tag : '일상';
     openSheet({
-      title: '글쓰기',
-      sub: '안성 청년들과 가볍게 나눠요',
+      title: isEdit ? '글 수정' : '글쓰기',
+      sub: isEdit ? '내용과 태그를 고칠 수 있어요' : '안성 청년들과 가볍게 나눠요',
       body:
         '<div class="form-field"><span class="form-label">태그</span>' +
           '<div class="pick-chips" id="th-tags"></div>' +
@@ -1131,10 +1224,11 @@
           '<textarea class="textarea textarea-lg" id="th-text" maxlength="300" placeholder="안성에서 있었던 일, 궁금한 것, 같이 하고 싶은 것 무엇이든 좋아요."></textarea>' +
           '<span class="count" id="th-count">0/300</span></div>' +
         '<p class="sheet-note"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>' + esc(myRegion()) + ' 청년들에게 함께 보여요.</p>' +
-        '<button class="btn btn-primary btn-lg" type="button" id="th-submit">올리기</button>',
+        '<button class="btn btn-primary btn-lg" type="button" id="th-submit">' + (isEdit ? '수정 완료' : '올리기') + '</button>',
       onMount: (wrap) => {
         const ta = $('#th-text');
         const cnt = $('#th-count');
+        if (isEdit) { ta.value = edit.text || ''; cnt.textContent = ta.value.length + '/300'; }
         setTimeout(() => ta.focus(), 260);
         ta.addEventListener('input', () => { cnt.textContent = ta.value.length + '/300'; });
         const tagBox = $('#th-tags');
@@ -1167,7 +1261,21 @@
           if (text.length < 2) { toast('내용을 조금만 더 적어주세요'); ta.focus(); return; }
           const btn = $('#th-submit');
           btn.disabled = true;
-          btn.textContent = '올리는 중…';
+          btn.textContent = isEdit ? '저장 중…' : '올리는 중…';
+
+          if (isEdit) {
+            const data = await updatePost(edit.id, { tag: tag, body: text });
+            if (!data) { btn.disabled = false; btn.textContent = '수정 완료'; return; }
+            applyPostRow(data);
+            closeOverlay();
+            threadFilter = '전체';
+            renderTagFilters();
+            renderThreads();
+            toast('글을 수정했어요');
+            scheduleSync(1200);
+            return;
+          }
+
           const data = await insertPost({
             id: newId(), board: 'community', tag: tag, region: myRegion(),
             body: text, author_name: me(), author_region: myRegion(), client_id: clientId()
@@ -1187,23 +1295,25 @@
     });
   }
 
-  function openComposePromo (defaultType) {
-    let type = PROMO_TYPES.indexOf(defaultType) >= 0 ? defaultType : '맛집 추천';
+  function openComposePromo (defaultType, edit) {
+    const isEdit = !!(edit && edit.id);
+    let type = isEdit ? (edit.type || '맛집 추천')
+      : (PROMO_TYPES.indexOf(defaultType) >= 0 ? defaultType : '맛집 추천');
     openSheet({
-      title: '홍보글 쓰기',
-      sub: '맛집 추천도, 가게 홍보도 여기서',
+      title: isEdit ? '홍보글 수정' : '홍보글 쓰기',
+      sub: isEdit ? '내용과 사진을 고칠 수 있어요' : '맛집 추천도, 가게 홍보도 여기서',
       body:
         '<div class="form-field"><span class="form-label">구분</span><div class="pick-chips" data-pick="type">' +
           PROMO_TYPES.map((t) => '<button type="button" class="pick' + (t === type ? ' is-on' : '') + '" data-val="' + esc(t) + '">' + esc(t) + '</button>').join('') +
         '</div></div>' +
         '<div class="form-field"><label class="form-label" for="pr-shop">상호명</label>' +
-          '<input class="input" id="pr-shop" type="text" maxlength="24" placeholder="예) 카페 온도" /></div>' +
+          '<input class="input" id="pr-shop" type="text" maxlength="24" placeholder="예) 카페 온도" value="' + (isEdit ? esc(edit.shop) : '') + '" /></div>' +
         '<div class="form-field"><label class="form-label" for="pr-region">동네</label>' +
           '<select class="select" id="pr-region">' +
-            REGIONS.map((r) => '<option value="' + esc(r) + '"' + (r === myRegion() ? ' selected' : '') + '>' + esc(r) + '</option>').join('') +
+            REGIONS.map((r) => '<option value="' + esc(r) + '"' + (r === (isEdit ? edit.region : myRegion()) ? ' selected' : '') + '>' + esc(r) + '</option>').join('') +
           '</select></div>' +
         '<div class="form-field"><label class="form-label" id="pr-benefit-label" for="pr-benefit">청년 혜택 한 줄</label>' +
-          '<input class="input" id="pr-benefit" type="text" maxlength="40" placeholder="예) ' + esc(BRAND.name) + ' 보고 오시면 음료 1잔 무료" /></div>' +
+          '<input class="input" id="pr-benefit" type="text" maxlength="40" placeholder="예) ' + esc(BRAND.name) + ' 보고 오시면 음료 1잔 무료" value="' + (isEdit ? esc(edit.benefit) : '') + '" /></div>' +
         '<div class="form-field"><label class="form-label" for="pr-body">소개글</label>' +
           '<textarea class="textarea" id="pr-body" maxlength="300" placeholder="어떤 가게인지, 어떤 점이 좋은지 알려주세요."></textarea>' +
           '<span class="count" id="pr-count">0/300</span></div>' +
@@ -1216,15 +1326,18 @@
             '<button class="photo-del" type="button" id="pr-photo-del" aria-label="사진 삭제"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>' +
           '</div></div>' +
         '<p class="sheet-note"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>홍보게시판에 바로 올라가요.</p>' +
-        '<button class="btn btn-primary btn-lg" type="button" id="pr-submit">올리기</button>',
+        '<button class="btn btn-primary btn-lg" type="button" id="pr-submit">' + (isEdit ? '수정 완료' : '올리기') + '</button>',
       onMount: (wrap) => {
         const label = $('#pr-benefit-label');
         const benefit = $('#pr-benefit');
         const body = $('#pr-body');
         const cnt = $('#pr-count');
+        if (isEdit) { body.value = edit.body || ''; cnt.textContent = body.value.length + '/300'; }
 
-        /* 사진 1장 — 고른 사진은 바로 줄이고 미리보기를 보여준다 */
+        /* 사진 1장 — 고른 사진은 바로 줄이고 미리보기를 보여준다.
+           수정할 때는 기존 사진을 그대로 두고, 새 사진을 고르면 그것으로 바뀐다. */
         let photo = null;
+        let keptImage = isEdit ? (edit.image || '') : '';
         const photoInput = $('#pr-photo');
         const photoAdd = $('#pr-photo-add');
         const photoPrev = $('#pr-photo-prev');
@@ -1234,6 +1347,11 @@
           if (photo) {
             photoImg.src = photo.preview;
             photoMeta.textContent = Math.max(1, Math.round(photo.bytes / 1024)) + 'KB';
+            photoPrev.hidden = false;
+            photoAdd.hidden = true;
+          } else if (keptImage) {
+            photoImg.src = keptImage;
+            photoMeta.textContent = '기존 사진';
             photoPrev.hidden = false;
             photoAdd.hidden = true;
           } else {
@@ -1247,6 +1365,7 @@
         const dropPhoto = () => {
           if (photo && photo.preview) URL.revokeObjectURL(photo.preview);
           photo = null;
+          keptImage = '';
           photoInput.value = '';
           paintPhoto();
         };
@@ -1291,12 +1410,35 @@
           if (ben.length < 2) { toast('한 줄 소개를 입력해 주세요'); benefit.focus(); return; }
           const btn = $('#pr-submit');
           btn.disabled = true;
-          let imageUrl = '';
+          let imageUrl = keptImage;
           if (photo) {
             btn.textContent = '사진 올리는 중…';
             imageUrl = await uploadPromoPhoto(photo.blob);
-            if (!imageUrl) toast('사진은 올리지 못해 글로만 올라가요');
+            if (!imageUrl) { imageUrl = keptImage; toast('사진은 올리지 못해 글로만 올라가요'); }
           }
+
+          if (isEdit) {
+            btn.textContent = '저장 중…';
+            const data = await updatePost(edit.id, {
+              tag: type, region: $('#pr-region').value, highlight: ben,
+              body: body.value.trim(), meta: { shop: shop }, image_url: imageUrl || null
+            });
+            if (!data) { btn.disabled = false; btn.textContent = '수정 완료'; return; }
+            applyPostRow(data);
+            closeOverlay();
+            switchTab('promo');
+            promoFilter = '전체';
+            $$('#promo-filters .filter').forEach((b) => {
+              const on = b.dataset.filter === '전체';
+              b.classList.toggle('is-on', on);
+              b.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            renderPromos();
+            toast('글을 수정했어요');
+            scheduleSync(1200);
+            return;
+          }
+
           btn.textContent = '올리는 중…';
           const data = await insertPost({
             id: newId(), board: 'promo', tag: type, region: $('#pr-region').value,
@@ -1368,12 +1510,19 @@
       title: '글 관리',
       body:
         '<div class="del-list">' +
+          '<button class="edit-btn" type="button" id="dl-edit">' +
+            '<svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg>이 글 수정하기' +
+          '</button>' +
           '<button class="del-btn" type="button" id="dl-go">' +
             '<svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>이 글 삭제하기' +
           '</button>' +
         '</div>' +
         '<button class="sheet-cancel" type="button" data-close="1">닫기</button>',
       onMount: () => {
+        $('#dl-edit').addEventListener('click', () => {
+          closeOverlay();
+          openEditPost(id);
+        });
         $('#dl-go').addEventListener('click', async () => {
           const btn = $('#dl-go');
           btn.disabled = true;
@@ -1461,6 +1610,20 @@
     }
   }
 
+  /* 댓글을 그 자리에서 고치는 입력창으로 바꾼다 */
+  function startCommentEdit (postId, cid) {
+    editCommentId = cid;
+    delete replyState[postId];
+    if (openIds.indexOf(postId) < 0) openIds.push(postId);
+    rerenderPost(postId);
+    updateFab();
+    const input = $('[data-post="' + postId + '"] .cm-edit input');
+    if (input) setTimeout(() => {
+      input.focus();
+      try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) {}
+    }, 60);
+  }
+
   async function deleteComment (postId, cid) {
     if (!window.confirm('이 댓글을 삭제할까요?')) return;
     if (!initCloud()) { toast('지금은 삭제할 수 없어요. 잠시 후 다시 시도해 주세요'); return; }
@@ -1525,7 +1688,7 @@
     });
 
     // 글쓰기 진입
-    $('#composer-mini').addEventListener('click', openComposeThread);
+    $('#composer-mini').addEventListener('click', () => openComposeThread());
     $('#fab').addEventListener('click', () => {
       if (currentTab === 'promo') openComposePromo('맛집 추천');
       else openComposeThread();
@@ -1575,7 +1738,7 @@
     });
 
     // 일자리: 글쓰기 + 구인·구직 필터
-    $('#jobs-write').addEventListener('click', openComposeJob);
+    $('#jobs-write').addEventListener('click', () => openComposeJob());
     $('#jobs-filters').addEventListener('click', (e) => {
       const b = e.target.closest('[data-job-filter]');
       if (!b) return;
@@ -1621,6 +1784,8 @@
       if (kind === 'cm-toggle') { toggleComments(id); return; }
       if (kind === 'more') { openPostMenu(id); return; }
       if (kind === 'cm-del') { deleteComment(id, act.dataset.cid); return; }
+      if (kind === 'cm-edit') { startCommentEdit(id, act.dataset.cid); return; }
+      if (kind === 'cm-edit-cancel') { editCommentId = null; rerenderPost(id); return; }
       if (kind === 'reply') {
         replyState[id] = { cid: act.dataset.cid, who: act.dataset.who };
         if (openIds.indexOf(id) < 0) openIds.push(id);
@@ -1637,8 +1802,21 @@
       }
     });
 
-    // 댓글 등록
+    // 댓글 등록 / 댓글 수정
     document.addEventListener('submit', (e) => {
+      const editForm = e.target.closest('.cm-edit');
+      if (editForm) {
+        e.preventDefault();
+        const postId = editForm.dataset.post;
+        const cid = editForm.dataset.cid;
+        const input = editForm.querySelector('input');
+        const text = input.value.trim();
+        if (!text) { toast('댓글 내용을 입력해 주세요'); input.focus(); return; }
+        const item = (state.comments[postId] || []).filter((c) => c.id === cid)[0];
+        if (item && item.text === text) { editCommentId = null; rerenderPost(postId); return; }
+        updateComment(postId, cid, text);
+        return;
+      }
       const form = e.target.closest('.cm-form');
       if (!form) return;
       e.preventDefault();
