@@ -9,7 +9,7 @@
   const BRAND = { region: '안성', name: '안성청년ON' };
 
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v16';
+  window.CHEONGNYEON_ON_VERSION = 'v17';
 
   // 공용 DB(Supabase) — 공개용 publishable 키만 쓴다. service_role 키는 절대 프론트에 넣지 않는다.
   const SUPABASE_URL = 'https://tsxkskpchbldfwvdtuoz.supabase.co';
@@ -84,6 +84,9 @@
     return id;
   }
 
+  /* 가입자(온보딩 완료) 기록 — 화면에는 절대 표시하지 않고 DB에만 남긴다 (v17) */
+  let memberSavedKey = '';
+
   /* ────────────────────────── 2-b. 공용 DB (Supabase) ──────────────────────────
      글·댓글·좋아요는 이제 모두의 폰이 함께 쓰는 Supabase DB에 저장된다.
      '내 글 삭제'는 요청 헤더 x-client-id 로 서버(RLS)가 검증한다. */
@@ -102,6 +105,26 @@
       CLOUD.ready = true;
     } catch (e) { CLOUD.ready = false; }
     return CLOUD.ready;
+  }
+
+  /* 닉네임·동네를 members 테이블에 upsert. 같은 값은 다시 보내지 않고, 실패해도 앱 사용은 막지 않는다. */
+  async function saveMember () {
+    if (!state.nickname || !state.region) return;
+    if (!initCloud()) return;
+    const id = clientId();
+    const nickname = state.nickname.trim().slice(0, 20);
+    const region = state.region.trim().slice(0, 20);
+    if (!id || !nickname || !region) return;
+    const key = id + '|' + nickname + '|' + region;
+    if (memberSavedKey === key) return;
+    try {
+      const res = await CLOUD.client.from('members').upsert(
+        { client_id: id, nickname: nickname, region: region },
+        { onConflict: 'client_id' }
+      );
+      if (res.error) throw res.error;
+      memberSavedKey = key;
+    } catch (e) { /* 조용히 넘어간다 */ }
   }
 
   function rowToPost (r) {
@@ -1493,6 +1516,7 @@
           state.nickname = nick;
           if (region) state.region = region;
           saveState();
+          saveMember();
           closeOverlay();
           renderMe();
           renderThreads();
@@ -1867,6 +1891,7 @@
       state.birth = $('#birth').value;
       saveState();
       enterApp();
+      saveMember();
       toast(BRAND.name + '에 오신 걸 환영해요, <b>' + esc(state.nickname) + '</b>님');
     });
   }
@@ -1925,6 +1950,7 @@
     subscribeCloud();
 
     if (state.nickname) {
+      saveMember();   // 이미 가입한 기기도 조용히 한 번만 기록
       if (state.region) {
         $$('.region-chip').forEach((c) => {
           const on = c.dataset.region === state.region;
