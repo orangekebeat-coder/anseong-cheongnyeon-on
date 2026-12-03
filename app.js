@@ -9,7 +9,7 @@
   const BRAND = { region: '안성', name: '안성청년ON' };
 
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v18';
+  window.CHEONGNYEON_ON_VERSION = 'v19';
 
   // 공용 DB(Supabase) — 공개용 publishable 키만 쓴다. service_role 키는 절대 프론트에 넣지 않는다.
   const SUPABASE_URL = 'https://tsxkskpchbldfwvdtuoz.supabase.co';
@@ -319,6 +319,163 @@
   }
 
   try { window.CHEONGNYEON_ON_DB = CLOUD; } catch (e) {}
+
+  /* ────────── 2-c. 방문·조회 기록 / 운영자 전용 통계 (v19) ──────────
+     방문·글 조회는 page_views 에 한 줄씩 조용히 쌓기만 한다(세션당 한 번).
+     읽기는 비밀키를 아는 운영자만 RPC(get_admin_stats)로 받는다.
+     일반 사용자는 표도 함수도 직접 읽을 수 없고, 화면에도 아무 표시가 없다. */
+  const ADMIN_KEY = 'cheongnyeon-on.admin.v1';
+  const ADMIN_MIN_LEN = 12;
+  const ADMIN = { token:'', on:false, data:null };
+  const viewSent = {};
+
+  function adminToken () {
+    if (ADMIN.token) return ADMIN.token;
+    let t = '';
+    try { t = localStorage.getItem(ADMIN_KEY) || ''; } catch (e) {}
+    ADMIN.token = t;
+    return t;
+  }
+
+  /* 주소창의 ?admin=토큰 을 한 번 받아 이 기기에 저장하고, 주소에서는 지운다 */
+  function captureAdminToken () {
+    try {
+      const u = new URL(location.href);
+      const t = (u.searchParams.get('admin') || '').trim();
+      if (t.length < ADMIN_MIN_LEN) return;
+      localStorage.setItem(ADMIN_KEY, t);
+      ADMIN.token = t;
+      u.searchParams.delete('admin');
+      const q = u.searchParams.toString();
+      history.replaceState(null, '', u.pathname + (q ? '?' + q : '') + u.hash);
+    } catch (e) {}
+  }
+
+  async function fetchAdminStats () {
+    const token = adminToken();
+    if (!token) return { status:'no-token', data:null };
+    if (!initCloud()) return { status:'offline', data:null };
+    try {
+      const res = await CLOUD.client.rpc('get_admin_stats', { secret_key: token });
+      if (res.error) return { status:'error', data:null };
+      if (!res.data || !res.data.ok) return { status:'invalid', data:null };
+      return { status:'ok', data:res.data };
+    } catch (e) { return { status:'error', data:null }; }
+  }
+
+  /* 앱을 열 때 토큰이 진짜인지 서버에 물어본다.
+     서버가 '아니다'라고 답했을 때만 지우고, 네트워크가 막혔을 때는 그대로 둔다. */
+  async function verifyAdmin () {
+    const r = await fetchAdminStats();
+    if (r.status === 'ok') { ADMIN.on = true; ADMIN.data = r.data; return true; }
+    ADMIN.on = false;
+    if (r.status === 'invalid' || r.status === 'no-token') {
+      ADMIN.data = null; ADMIN.token = '';
+      try { localStorage.removeItem(ADMIN_KEY); } catch (e) {}
+    }
+    return false;
+  }
+
+  /* 방문·조회 한 줄 남기기 — 세션당 한 번, 실패해도 앱 사용은 막지 않는다 */
+  async function logView (type, targetId) {
+    const key = type + '|' + (targetId || '');
+    if (viewSent[key]) return;
+    viewSent[key] = true;
+    try { if (sessionStorage.getItem('cno.view.' + key)) return; } catch (e) {}
+    if (!initCloud()) { viewSent[key] = false; return; }
+    try {
+      const res = await CLOUD.client.from('page_views').insert({
+        client_id: clientId(),
+        nickname: state.nickname ? String(state.nickname).slice(0, 20) : null,
+        region: state.region ? String(state.region).slice(0, 20) : null,
+        view_type: type,
+        target_id: targetId || null,
+        is_admin: !!adminToken(),
+        ua: String(navigator.userAgent || '').slice(0, 300)
+      });
+      if (res.error) throw res.error;
+      try { sessionStorage.setItem('cno.view.' + key, '1'); } catch (e) {}
+    } catch (e) { viewSent[key] = false; }
+  }
+
+  async function bootAnalytics () {
+    try { await verifyAdmin(); } catch (e) {}
+    logView('visit');
+  }
+
+  const fmtN = (n) => Number(n || 0).toLocaleString('ko-KR');
+  function kstHM (iso) {
+    try {
+      return new Date(iso).toLocaleTimeString('ko-KR', { hour:'2-digit', minute:'2-digit', hour12:false, timeZone:'Asia/Seoul' });
+    } catch (e) { return ''; }
+  }
+
+  function adminCardBody (d) {
+    if (!d) return '<p class="sheet-note">통계를 불러오는 중이에요…</p>';
+    const t = d.today || {}, tot = d.total || {}, mem = d.members || {};
+    const daily = d.daily || [];
+    const max = Math.max.apply(null, [1].concat(daily.map((x) => Number(x.visits) || 0)));
+    const bars = daily.map((x) => {
+      const v = Number(x.visits) || 0;
+      const h = Math.max(2, Math.round((v / max) * 30));
+      return '<span class="adm-bar" title="' + esc(x.d) + ' · 방문 ' + v + '명">' +
+        '<i style="height:' + h + 'px"></i><em>' + esc(String(x.d).slice(3)) + '</em></span>';
+    }).join('');
+    const recent = (mem.recent || []).slice(0, 5).map((m) =>
+      '<li><span class="adm-nick">' + esc(m.nickname || '청년') + '</span>' +
+      '<span class="adm-rg">' + esc(m.region || '') + '</span>' +
+      '<span class="adm-when">' + timeAgo(Date.parse(m.created_at)) + '</span></li>').join('');
+
+    return '<div class="adm-kpis">' +
+        '<div class="adm-kpi"><span>오늘 방문</span><strong>' + fmtN(t.visits) + '</strong></div>' +
+        '<div class="adm-kpi"><span>오늘 순 방문자</span><strong>' + fmtN(t.uv) + '</strong></div>' +
+        '<div class="adm-kpi"><span>누적 방문</span><strong>' + fmtN(tot.visits) + '</strong></div>' +
+        '<div class="adm-kpi"><span>누적 순 방문자</span><strong>' + fmtN(tot.uv) + '</strong></div>' +
+      '</div>' +
+      '<ul class="adm-rows">' +
+        '<li><span>오늘 글 조회</span><b>' + fmtN(t.post_views) + '</b></li>' +
+        '<li><span>누적 글 조회</span><b>' + fmtN(tot.post_views) + '</b></li>' +
+        '<li><span>가입자</span><b>' + fmtN(mem.count) + '명<small>오늘 +' + fmtN(mem.today) + '</small></b></li>' +
+        '<li><span>게시글 · 댓글</span><b>' + fmtN(d.posts) + ' · ' + fmtN(d.comments) + '</b></li>' +
+      '</ul>' +
+      '<div class="adm-chart"><div class="adm-bars">' + bars + '</div>' +
+        '<span class="adm-chart-cap">최근 7일 방문</span></div>' +
+      (recent ? '<div class="adm-recent-wrap"><span class="adm-sub">최근 가입</span><ul class="adm-recent">' + recent + '</ul></div>' : '') +
+      '<p class="adm-note">이 기기(운영자) 방문과 검색봇은 숫자에서 뺐어요 · ' + esc(kstHM(d.generated_at)) + ' 기준</p>' +
+      '<div class="adm-acts">' +
+        '<button class="adm-refresh" type="button" id="adm-refresh">새로고침</button>' +
+        '<button class="adm-off" type="button" id="adm-off">운영자 모드 끄기</button>' +
+      '</div>';
+  }
+
+  function adminSectionHTML () {
+    return '<section class="adm" id="adm" aria-label="운영자 통계">' +
+      '<div class="adm-head"><span class="adm-badge">📊 운영자 통계</span><span class="adm-only">나만 보여요</span></div>' +
+      '<div id="adm-body">' + adminCardBody(ADMIN.data) + '</div>' +
+    '</section>';
+  }
+
+  function bindAdminCard (root) {
+    root.addEventListener('click', async (e) => {
+      if (e.target.closest('#adm-refresh')) {
+        const btn = root.querySelector('#adm-refresh');
+        if (btn) { btn.disabled = true; btn.textContent = '새로고침 중…'; }
+        const r = await fetchAdminStats();
+        if (r.status === 'ok') ADMIN.data = r.data;
+        const body = root.querySelector('#adm-body');
+        if (body) body.innerHTML = adminCardBody(ADMIN.data);
+        if (r.status !== 'ok') toast('통계를 불러오지 못했어요. 잠시 후 다시 시도해 주세요');
+        return;
+      }
+      if (e.target.closest('#adm-off')) {
+        try { localStorage.removeItem(ADMIN_KEY); } catch (err) {}
+        ADMIN.token = ''; ADMIN.on = false; ADMIN.data = null;
+        const sec = root.querySelector('#adm');
+        if (sec) sec.remove();
+        toast('운영자 모드를 껐어요. 다시 켜려면 운영자 주소로 들어와 주세요');
+      }
+    });
+  }
 
   /* ────────────────────────── 3. 유틸 ────────────────────────── */
   const $ = (s, r) => (r || document).querySelector(s);
@@ -1573,6 +1730,7 @@
       title: '내 프로필',
       sub: '닉네임과 사는 곳은 언제든 바꿀 수 있어요',
       body:
+        (ADMIN.on ? adminSectionHTML() : '') +
         '<div class="form-field"><label class="form-label" for="ep-nick">닉네임</label>' +
           '<input class="input" id="ep-nick" type="text" maxlength="10" value="' + esc(state.nickname) + '" /></div>' +
         '<div class="form-field"><span class="form-label">사는 곳</span>' +
@@ -1582,6 +1740,7 @@
         '<p class="sheet-note"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>출생연도는 공개되지 않아요.</p>' +
         '<button class="btn btn-primary btn-lg" type="button" id="ep-save">저장하기</button>',
       onMount: (wrap) => {
+        if (wrap.querySelector('#adm')) bindAdminCard(wrap);
         wrap.querySelector('#ep-regions').addEventListener('click', (e) => {
           const b = e.target.closest('[data-r]');
           if (!b) return;
@@ -1704,7 +1863,7 @@
   function toggleComments (id) {
     const i = openIds.indexOf(id);
     if (i >= 0) { openIds.splice(i, 1); delete replyState[id]; }
-    else openIds.push(id);
+    else { openIds.push(id); logView('post', id); }
     rerenderPost(id);
     if (openIds.indexOf(id) >= 0) {
       const input = $('[data-post="' + id + '"] .cm-form input');
@@ -2021,6 +2180,8 @@
     buildOnboarding();
     bindEvents();
 
+    captureAdminToken();   // ?admin=토큰 으로 들어오면 이 기기를 운영자 기기로 기억한다
+
     const saved = loadState();
     if (saved) state = saved;
     clientId();     // 이 기기 고유 id — 공용 DB에 글을 지울 때 쓰는 열쇠
@@ -2040,6 +2201,8 @@
     } else {
       validateOnboarding();
     }
+
+    bootAnalytics();   // 운영자 토큰 확인 → 방문 기록(세션당 1회)
 
     registerSW();
   }

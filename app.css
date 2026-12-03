@@ -673,3 +673,37 @@ img{display:block;max-width:100%;}
 @media (max-width:600px){
   body.has-nl-badge{--safe-b:62px;}
 }
+
+/* ───────────── 운영자 전용 통계 카드 (v19) ───────────── */
+.adm{margin:2px 0 18px;padding:14px 14px 12px;border-radius:18px;background:linear-gradient(180deg,#F2FBF7,#FFFFFF 62%);box-shadow:inset 0 0 0 1px var(--mint-100);}
+.adm-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.adm-badge{font-size:12.5px;font-weight:900;color:var(--mint-700);letter-spacing:-0.03em;}
+.adm-only{font-size:10.5px;font-weight:700;color:var(--ink-3);background:#fff;border-radius:999px;padding:3px 8px;box-shadow:inset 0 0 0 1px var(--line-2);}
+.adm-kpis{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.adm-kpi{background:#fff;border-radius:12px;padding:9px 11px;box-shadow:inset 0 0 0 1px var(--line);}
+.adm-kpi span{display:block;font-size:10.5px;font-weight:700;color:var(--ink-3);letter-spacing:-0.02em;}
+.adm-kpi strong{display:block;margin-top:2px;font-size:19px;font-weight:900;letter-spacing:-0.04em;color:var(--ink);font-variant-numeric:tabular-nums;}
+.adm-rows{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;}
+.adm-rows li{display:flex;align-items:center;justify-content:space-between;padding:6px 2px;font-size:12px;color:var(--ink-2);border-bottom:1px dashed var(--line);}
+.adm-rows li:last-child{border-bottom:0;}
+.adm-rows b{font-size:12.5px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;}
+.adm-rows small{margin-left:5px;font-size:10.5px;font-weight:700;color:var(--mint-600);}
+.adm-chart{margin-top:12px;}
+.adm-bars{display:flex;align-items:flex-end;gap:5px;height:34px;}
+.adm-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%;}
+.adm-bar i{display:block;width:100%;max-width:22px;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,var(--mint-300),var(--mint-500));min-height:2px;}
+.adm-bar em{font-size:9px;font-style:normal;color:var(--ink-4);font-weight:700;letter-spacing:-0.02em;}
+.adm-chart-cap{display:block;margin-top:6px;font-size:10.5px;font-weight:700;color:var(--ink-3);}
+.adm-recent-wrap{margin-top:10px;}
+.adm-sub{display:block;font-size:10.5px;font-weight:800;color:var(--ink-3);margin-bottom:4px;}
+.adm-recent{margin:0;padding:0;list-style:none;}
+.adm-recent li{display:flex;align-items:center;gap:6px;padding:4px 2px;font-size:12px;}
+.adm-nick{font-weight:800;color:var(--ink);}
+.adm-rg{font-size:11px;color:var(--ink-3);}
+.adm-when{margin-left:auto;font-size:10.5px;color:var(--ink-4);}
+.adm-note{margin-top:9px;font-size:10.5px;line-height:1.45;color:var(--ink-3);}
+.adm-acts{display:flex;gap:7px;margin-top:11px;}
+.adm-acts button{flex:1;height:38px;border-radius:11px;font-size:12.5px;font-weight:800;letter-spacing:-0.02em;}
+.adm-refresh{background:var(--mint-500);color:#fff;}
+.adm-refresh:disabled{background:#CFE9DE;color:#8CB8A6;}
+.adm-off{background:#fff;color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--line-2);}
