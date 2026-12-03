@@ -418,7 +418,7 @@
     const bars = daily.map((x) => {
       const v = Number(x.visits) || 0;
       const h = Math.max(2, Math.round((v / max) * 30));
-      return '<span class="adm-bar" title="' + esc(x.d) + ' · 방문 ' + v + '명">' +
+      return '<span class="adm-bar' + (v ? '' : ' is-zero') + '" title="' + esc(x.d) + ' · 방문 ' + v + '명">' +
         '<i style="height:' + h + 'px"></i><em>' + esc(String(x.d).slice(3)) + '</em></span>';
     }).join('');
     const recent = (mem.recent || []).slice(0, 5).map((m) =>
