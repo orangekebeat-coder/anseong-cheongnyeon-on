@@ -1749,8 +1749,10 @@
           '<textarea class="textarea" id="wc-text" maxlength="200" placeholder="예) ' + esc(sugg[0]) + '"></textarea>' +
           '<span class="count" id="wc-count">0/200</span></div>' +
         '<p class="sheet-note"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>커뮤니티에 #가입인사 글로 올라가요.</p>' +
-        '<button class="btn btn-primary btn-lg" type="button" id="wc-submit">인사 올리고 시작하기</button>' +
-        '<button class="sheet-cancel" type="button" id="wc-skip">건너뛰기</button>',
+        '<div class="wc-acts">' +
+          '<button class="btn btn-primary btn-lg" type="button" id="wc-submit">인사 올리고 시작하기</button>' +
+          '<button class="sheet-cancel" type="button" id="wc-skip">건너뛰기</button>' +
+        '</div>',
       onMount: (wrap) => {
         const ta = $('#wc-text');
         const cnt = $('#wc-count');
