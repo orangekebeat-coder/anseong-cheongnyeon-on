@@ -3,6 +3,7 @@
 정적 웹앱입니다. **짧은 주소: <https://anseongon.vercel.app>** (Vercel Hobby 무료 플랜, GitHub `main` 브랜치 연동 자동 배포).
 GitHub Pages(<https://orangekebeat-coder.github.io/anseong-cheongnyeon-on/>)도 그대로 열립니다.
 
+- 가입을 마치면 "짧게 한마디 인사 남겨볼까요?" 시트가 떠서 추천 문구 3개 중 하나를 누르거나 직접 한 줄을 적어 `#가입인사` 글로 올릴 수 있습니다(건너뛰기 가능).
 - 커뮤니티(스레드) · 홍보게시판 · 일자리(청년정책/공식 채용정보 + 동네 구인·구직) · 청년소식 4개 탭
 - 홍보게시판 글에는 **사진 1장(선택)** 을 붙일 수 있습니다. 폰 사진은 올리기 전에 canvas로 긴 변 900px·JPEG(목표 200KB)로 줄이고, Supabase Storage `promo-images` 버킷에 올려 공개 URL을 `posts.image_url` 에 저장합니다. Storage가 막힌 환경에서는 작은 data URL로 대신 저장하고, 피드 카드에서 사진을 누르면 라이트박스로 크게 볼 수 있습니다.
 - 상단 `공유` 버튼: 모바일에서는 기본 공유 시트(카톡·인스타 등), 그 외에는 링크 복사 + 토스트
@@ -30,7 +31,7 @@ v6부터 글·댓글·답글·좋아요는 기기(localStorage)가 아니라 **�
 
 ## 에셋 버전
 
-앱을 고칠 때는 `index.html`의 `app.css?v=`, `app.js?v=`와 `sw.js`의 `CACHE`(`cheongnyeon-on-vN`), `app.js`의 `CHEONGNYEON_ON_VERSION`을 함께 올립니다. 현재 v17 / `?v=21`.
+앱을 고칠 때는 `index.html`의 `app.css?v=`, `app.js?v=`와 `sw.js`의 `CACHE`(`cheongnyeon-on-vN`), `app.js`의 `CHEONGNYEON_ON_VERSION`을 함께 올립니다. 현재 v20 / `?v=23`.
 외부 CDN(`@supabase/supabase-js`)과 Supabase API 요청은 서비스 워커가 가로채지 않습니다(다른 출처는 그대로 통과).
 
 ## 지역 확장 메모

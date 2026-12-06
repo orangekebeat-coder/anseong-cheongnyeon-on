@@ -9,7 +9,7 @@
   const BRAND = { region: '안성', name: '안성청년ON' };
 
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v19';
+  window.CHEONGNYEON_ON_VERSION = 'v20';
 
   // 공용 DB(Supabase) — 공개용 publishable 키만 쓴다. service_role 키는 절대 프론트에 넣지 않는다.
   const SUPABASE_URL = 'https://tsxkskpchbldfwvdtuoz.supabase.co';
@@ -17,7 +17,7 @@
 
   /* ────────────────────────── 1. 데이터 ────────────────────────── */
   const REGIONS = ['공도읍','안성1동','안성2동','안성3동','대덕면','미양면','보개면','서운면','양성면','원곡면','일죽면','죽산면','삼죽면','금광면','고삼면','안성 외'];
-  const TAGS = ['일상','정보','같이해요','홍보해요','친구구함'];
+  const TAGS = ['일상','정보','같이해요','홍보해요','친구구함','가입인사'];
   const TAG_MAX_LEN = 8;      // 새 태그 한 개의 최대 글자 수
   const TAG_MAX_CUSTOM = 12;  // 내가 추가할 수 있는 태그 개수
   const PROMO_TYPES = ['맛집 추천','사장님 홍보'];
@@ -1723,6 +1723,81 @@
     });
   }
 
+  /* ────────────────────────── 7-c. 가입 인사 (v20) ──────────────────────────
+     온보딩을 막 마친 사람에게 부담 없는 한 줄 인사를 권한다.
+     추천 문구를 누르면 입력창이 채워지고, 쓰지 않으면 '건너뛰기'로 그냥 시작한다. */
+  function welcomeSuggestions () {
+    const rg = myRegion();
+    return [
+      '안녕하세요! ' + rg + ' 새로 들어왔어요 👋',
+      '반갑습니다! 동네 정보 얻으러 왔어요 😊',
+      BRAND.region + '에서 같이 놀거나 맛집 정보 나눌 분들 반가워요!'
+    ];
+  }
+
+  function openWelcomePost () {
+    const sugg = welcomeSuggestions();
+    openSheet({
+      title: me() + '님, 반가워요 👋',
+      sub: '짧게 한마디 인사 남겨볼까요? 안 해도 괜찮아요',
+      body:
+        '<div class="form-field"><span class="form-label">이런 인사는 어때요?</span>' +
+          '<div class="wc-suggest" id="wc-suggest">' +
+            sugg.map((s, i) => '<button type="button" class="wc-sug" data-sug="' + i + '">' + esc(s) + '</button>').join('') +
+          '</div></div>' +
+        '<div class="form-field"><label class="form-label" for="wc-text">내 인사 한 줄</label>' +
+          '<textarea class="textarea" id="wc-text" maxlength="200" placeholder="예) ' + esc(sugg[0]) + '"></textarea>' +
+          '<span class="count" id="wc-count">0/200</span></div>' +
+        '<p class="sheet-note"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>커뮤니티에 #가입인사 글로 올라가요.</p>' +
+        '<button class="btn btn-primary btn-lg" type="button" id="wc-submit">인사 올리고 시작하기</button>' +
+        '<button class="sheet-cancel" type="button" id="wc-skip">건너뛰기</button>',
+      onMount: (wrap) => {
+        const ta = $('#wc-text');
+        const cnt = $('#wc-count');
+        const chips = wrap.querySelectorAll('#wc-suggest .wc-sug');
+        const paint = () => {
+          cnt.textContent = ta.value.length + '/200';
+          const v = ta.value.trim();
+          chips.forEach((b) => b.classList.toggle('is-on', v !== '' && b.textContent.trim() === v));
+        };
+        ta.addEventListener('input', paint);
+        $('#wc-suggest').addEventListener('click', (e) => {
+          const b = e.target.closest('[data-sug]');
+          if (!b) return;
+          ta.value = sugg[Number(b.dataset.sug) || 0] || sugg[0];
+          paint();
+          try { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (err) {}
+        });
+        $('#wc-skip').addEventListener('click', () => {
+          closeOverlay();
+          toast('언제든 커뮤니티에서 인사 남겨보세요');
+        });
+        $('#wc-submit').addEventListener('click', async () => {
+          const text = ta.value.trim();
+          if (text.length < 2) { toast('한마디 적어주세요. 건너뛰어도 괜찮아요'); ta.focus(); return; }
+          const btn = $('#wc-submit');
+          btn.disabled = true;
+          btn.textContent = '올리는 중…';
+          const data = await insertPost({
+            id: newId(), board: 'community', tag: '가입인사', region: myRegion(),
+            body: text, author_name: me(), author_region: myRegion(), client_id: clientId(), image_url: null
+          });
+          if (!data) { btn.disabled = false; btn.textContent = '인사 올리고 시작하기'; return; }
+          state.threads.unshift(rowToPost(data));
+          lastSig = '';
+          closeOverlay();
+          threadFilter = '전체';
+          renderTagFilters();
+          renderThreads();
+          switchTab('threads');
+          window.scrollTo(0, 0);
+          toast('가입 인사를 올렸어요 — 환영해요, <b>' + esc(me()) + '</b>님!');
+          scheduleSync(1500);
+        });
+      }
+    });
+  }
+
   /* ────────────────────────── 8. 프로필 / 글 관리 ────────────────────────── */
   function openProfile () {
     let region = state.region;
@@ -2129,7 +2204,8 @@
       saveState();
       enterApp();
       saveMember();
-      toast(BRAND.name + '에 오신 걸 환영해요, <b>' + esc(state.nickname) + '</b>님');
+      // 가입을 마친 김에 짧은 인사 한 줄 — 쓰지 않고 건너뛰어도 그대로 시작한다
+      openWelcomePost();
     });
   }
 
