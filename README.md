@@ -31,7 +31,7 @@ v6부터 글·댓글·답글·좋아요는 기기(localStorage)가 아니라 **�
 
 ## 에셋 버전
 
-앱을 고칠 때는 `index.html`의 `app.css?v=`, `app.js?v=`와 `sw.js`의 `CACHE`(`cheongnyeon-on-vN`), `app.js`의 `CHEONGNYEON_ON_VERSION`을 함께 올립니다. 현재 v20 / `app.js?v=23` · `app.css?v=24`.
+앱을 고칠 때는 `index.html`의 `app.css?v=`, `app.js?v=`와 `sw.js`의 `CACHE`(`cheongnyeon-on-vN`), `app.js`의 `CHEONGNYEON_ON_VERSION`을 함께 올립니다. 현재 v21 / `app.js?v=24` · `app.css?v=24`.
 외부 CDN(`@supabase/supabase-js`)과 Supabase API 요청은 서비스 워커가 가로채지 않습니다(다른 출처는 그대로 통과).
 
 ## 지역 확장 메모
