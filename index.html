@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="apple-touch-icon" href="icons/icon-192.png" />
 <link rel="icon" href="icons/icon-192.png" />
-<link rel="stylesheet" href="app.css?v=25" />
+<link rel="stylesheet" href="app.css?v=26" />
 </head>
 <body>
 
@@ -140,12 +140,38 @@
         <div class="thread-list" id="thread-list"></div>
       </section>
 
+      <!-- 📍 로컬 -->
+      <section class="panel" data-panel="local" id="panel-local" aria-label="로컬" hidden>
+        <div class="feed-head feed-head-row">
+          <div>
+            <h1>로컬</h1>
+            <p>티맵 순위 안성 관광명소 · 동네 찐맛집</p>
+          </div>
+          <button class="head-write" type="button" id="local-write">
+            <svg class="ic ic-14" aria-hidden="true"><use href="#i-pencil"/></svg>추천 글쓰기
+          </button>
+        </div>
+
+        <div class="filters" id="local-filters" role="tablist" aria-label="로컬 분류">
+          <button class="filter is-on" type="button" role="tab" data-local-filter="전체" aria-selected="true">전체</button>
+          <button class="filter" type="button" role="tab" data-local-filter="관광명소" aria-selected="false">관광명소</button>
+          <button class="filter" type="button" role="tab" data-local-filter="맛집" aria-selected="false">맛집</button>
+        </div>
+
+        <div class="local-list" id="local-list"></div>
+
+        <p class="local-foot">
+          <svg class="ic ic-12" aria-hidden="true"><use href="#i-pin"/></svg>
+          관광명소는 한국관광데이터랩·티맵 내비게이션 인기 순위, 맛집은 청년들이 직접 올린 추천이에요
+        </p>
+      </section>
+
       <!-- 📢 홍보게시판 -->
       <section class="panel" data-panel="promo" id="panel-promo" aria-label="홍보게시판" hidden>
         <div class="feed-head feed-head-row">
           <div>
             <h1>홍보게시판</h1>
-            <p>맛집 추천부터 사장님 혜택까지</p>
+            <p>동네 가게 홍보 · 사장님 혜택</p>
           </div>
           <button class="head-write" type="button" id="promo-write">
             <svg class="ic ic-14" aria-hidden="true"><use href="#i-pencil"/></svg>글쓰기
@@ -154,7 +180,6 @@
 
         <div class="filters" id="promo-filters" role="tablist" aria-label="글 구분">
           <button class="filter is-on" type="button" role="tab" data-filter="전체" aria-selected="true">전체</button>
-          <button class="filter" type="button" role="tab" data-filter="맛집 추천" aria-selected="false">맛집 추천</button>
           <button class="filter" type="button" role="tab" data-filter="사장님 홍보" aria-selected="false">사장님 홍보</button>
         </div>
 
@@ -241,6 +266,9 @@
       <button class="tab is-on" type="button" role="tab" data-tab="threads" aria-selected="true">
         <svg class="ic" aria-hidden="true"><use href="#i-comm"/></svg><span>커뮤니티</span>
       </button>
+      <button class="tab" type="button" role="tab" data-tab="local" aria-selected="false">
+        <svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span>로컬</span>
+      </button>
       <button class="tab" type="button" role="tab" data-tab="promo" aria-selected="false">
         <svg class="ic" aria-hidden="true"><use href="#i-mega"/></svg><span>홍보게시판</span>
       </button>
@@ -259,7 +287,7 @@
 
 <noscript><p class="noscript">안성청년ON을 사용하려면 자바스크립트를 켜 주세요.</p></noscript>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="app.js?v=25"></script>
+<script src="app.js?v=26"></script>
 <script>
 /* 폰에 예전 버전이 캐시로 남아 있을 때 한 번만 새로 받아온다 */
 (function () {

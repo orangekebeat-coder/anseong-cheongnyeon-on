@@ -9,7 +9,7 @@
   const BRAND = { region: '안성', name: '안성청년ON' };
 
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v22';
+  window.CHEONGNYEON_ON_VERSION = 'v23';
 
   // 공용 DB(Supabase) — 공개용 publishable 키만 쓴다. service_role 키는 절대 프론트에 넣지 않는다.
   const SUPABASE_URL = 'https://tsxkskpchbldfwvdtuoz.supabase.co';
@@ -128,16 +128,21 @@
   }
 
   function rowToPost (r) {
+    const meta = r.meta || {};
     const base = {
       id: r.id, author: r.author_name || '청년', region: r.region || '',
       ts: Date.parse(r.created_at), likes: r.likes_count || 0,
-      mine: r.client_id === clientId()
+      mine: r.client_id === clientId(),
+      place: '', rank: meta.tmap_rank || 0, localType: ''
     };
-    const meta = r.meta || {};
     if (r.board === 'promo') {
+      const type = r.tag || '맛집 추천';
+      const isPlace = type === '관광명소';
       return Object.assign(base, {
-        kind:'promo', type: r.tag || '맛집 추천', shop: meta.shop || r.author_name || '',
-        benefit: r.highlight || '', body: r.body || '', image: r.image_url || ''
+        kind:'promo', type: type, shop: meta.shop || meta.place || r.author_name || '',
+        benefit: r.highlight || '', body: r.body || '', image: r.image_url || '',
+        place: isPlace ? (meta.place || '') : '',
+        localType: type === '맛집 추천' ? 'food' : (isPlace ? 'place' : '')
       });
     }
     if (r.board === 'job') {
@@ -146,7 +151,12 @@
         pay: r.highlight || '', time: meta.time || '', body: r.body || ''
       });
     }
-    return Object.assign(base, { kind:'thread', tag: r.tag || '일상', text: r.body || '', image: r.image_url || '' });
+    // 커뮤니티 글 중 meta.place 가 있으면 '로컬' 탭의 관광명소 글이다 (댓글·좋아요·ID는 그대로)
+    const isPlace = !!meta.place;
+    return Object.assign(base, {
+      kind:'thread', tag: r.tag || '일상', text: r.body || '', image: r.image_url || '',
+      place: isPlace ? meta.place : '', localType: isPlace ? 'place' : ''
+    });
   }
   function rowToComment (r) {
     return {
@@ -613,6 +623,20 @@
   const allJobs = () => state.jobs;
   const allPosts = () => allThreads().concat(allPromos()).concat(allJobs());
   const findPost = (id) => allPosts().filter((p) => p.id === id)[0] || null;
+
+  /* '로컬' 탭 분류 (v23)
+     DB 스키마는 그대로 두고 글의 board·tag·meta 만 보고 나눈다.
+     · 관광명소 = 커뮤니티 글 중 meta.place 가 있는 것 + tag 가 '관광명소' 인 홍보글
+     · 맛집    = tag 가 '맛집 추천' 인 홍보글 */
+  const isPlacePost = (p) => p.localType === 'place';
+  const isFoodPost = (p) => p.localType === 'food';
+  const communityFeed = () => allThreads().filter((p) => !isPlacePost(p));   // 일반 수다·정보·가입인사만
+  const promoFeed = () => allPromos().filter((p) => !p.localType);           // 사장님 홍보 등만
+  const localPlaces = () => allThreads().filter(isPlacePost);
+  const localFoods = () => allPromos().filter(isFoodPost);
+  function localFeed () {
+    return localPlaces().concat(localFoods()).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  }
   const likesOf = (p) => (p.likes || 0);
   function commentsOf (p) {
     return state.comments[p.id] || [];
@@ -713,13 +737,13 @@
     '</article>';
   }
 
-  function promoCard (p) {
+  function promoCard (p, badge) {
     const open = openIds.indexOf(p.id) >= 0;
     const isFood = p.type === '맛집 추천';
     return '<article class="promo' + (p.mine ? ' is-mine' : '') + (open ? ' is-open' : '') + '" data-post="' + p.id + '">' +
       '<div class="promo-top">' +
         '<span class="promo-type ' + (isFood ? 'type-food' : 'type-owner') + '">' +
-          '<svg class="ic" aria-hidden="true"><use href="' + (isFood ? '#i-pot' : '#i-store') + '"/></svg>' + esc(p.type) +
+          '<svg class="ic" aria-hidden="true"><use href="' + (isFood ? '#i-pot' : '#i-store') + '"/></svg>' + esc(badge || p.type) +
         '</span>' +
         '<span class="promo-time">' + timeAgo(p.ts) + '</span>' +
       '</div>' +
@@ -730,8 +754,36 @@
       (p.image ? '<button class="promo-photo" type="button" data-act="photo" data-id="' + p.id + '" aria-label="' + esc(p.shop) + ' 사진 크게 보기">' +
         '<img src="' + esc(p.image) + '" alt="' + esc(p.shop) + ' 사진" loading="lazy" decoding="async" />' +
       '</button>' : '') +
-      '<p class="promo-benefit' + (isFood ? ' is-food' : '') + '"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>' + esc(p.benefit) + '</span></p>' +
+      (p.benefit ? '<p class="promo-benefit' + (isFood ? ' is-food' : '') + '"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>' + esc(p.benefit) + '</span></p>' : '') +
       (p.body ? '<p class="promo-body">' + esc(p.body) + '</p>' : '') +
+      '<div class="promo-foot">' +
+        '<span class="promo-author">' + ava(p.author, 'ava-26') + esc(p.author) + '</span>' +
+        '<span class="acts">' + likeBtn(p) + cmBtn(p, open) + moreBtn(p) + '</span>' +
+      '</div>' +
+      '<div class="th-cm">' + commentBlock(p) + '</div>' +
+    '</article>';
+  }
+
+  /* 관광명소 카드 — 명소명·동네·티맵 순위·사진을 보여주고, 좋아요·댓글은 글 ID 그대로 쓴다 */
+  function placeCard (p) {
+    const open = openIds.indexOf(p.id) >= 0;
+    const name = p.place || p.shop || '안성 관광명소';
+    const text = p.body || p.text || '';
+    return '<article class="promo is-place' + (p.mine ? ' is-mine' : '') + (open ? ' is-open' : '') + '" data-post="' + p.id + '">' +
+      '<div class="promo-top">' +
+        '<span class="promo-type type-place"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>관광명소</span>' +
+        '<span class="promo-time">' + timeAgo(p.ts) + '</span>' +
+      '</div>' +
+      '<div class="promo-title">' +
+        '<span class="promo-shop">' + esc(name) + '</span>' +
+        (p.region ? '<span class="promo-region"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>' + esc(p.region) + '</span>' : '') +
+        (p.rank ? '<span class="place-rank">티맵 ' + esc(p.rank) + '위</span>' : '') +
+      '</div>' +
+      (p.image ? '<button class="promo-photo" type="button" data-act="photo" data-id="' + p.id + '" aria-label="' + esc(name) + ' 사진 크게 보기">' +
+        '<img src="' + esc(p.image) + '" alt="' + esc(name) + ' 사진" loading="lazy" decoding="async" />' +
+      '</button>' : '') +
+      (p.benefit ? '<p class="promo-benefit is-place"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>' + esc(p.benefit) + '</span></p>' : '') +
+      (text ? '<p class="promo-body">' + esc(text) + '</p>' : '') +
       '<div class="promo-foot">' +
         '<span class="promo-author">' + ava(p.author, 'ava-26') + esc(p.author) + '</span>' +
         '<span class="acts">' + likeBtn(p) + cmBtn(p, open) + moreBtn(p) + '</span>' +
@@ -769,7 +821,7 @@
   }
 
   function renderThreads () {
-    const all = allThreads();
+    const all = communityFeed();   // 관광명소 글은 '로컬' 탭으로 빠진다
     const list = threadFilter === '전체' ? all : all.filter((p) => p.tag === threadFilter);
     $('#thread-list').innerHTML = list.length
       ? list.map(threadCard).join('')
@@ -781,10 +833,70 @@
 
   let promoFilter = '전체';
   function renderPromos () {
-    const list = allPromos().filter((p) => promoFilter === '전체' || p.type === promoFilter);
+    const list = promoFeed().filter((p) => promoFilter === '전체' || p.type === promoFilter);
     $('#promo-list').innerHTML = list.length
-      ? list.map(promoCard).join('')
+      ? list.map((p) => promoCard(p)).join('')
       : listEmpty('<div class="empty"><svg class="ic" aria-hidden="true"><use href="#i-mega"/></svg>이 구분에는 아직 글이 없어요.<br />첫 홍보글을 올려보세요.</div>');
+  }
+
+  /* ────────────── 5-b. 로컬 (v23) ──────────────
+     관광명소(티맵 순위)와 맛집 추천을 한 탭에서 최신순으로 본다.
+     글·댓글·좋아요는 다른 탭과 같은 글 ID를 쓰므로 어느쪽에서 열어도 하나로 이어진다. */
+  let localFilter = '전체';
+  const LOCAL_COUNTS = { '전체':0, '관광명소':0, '맛집':0 };
+
+  function paintLocalFilters () {
+    LOCAL_COUNTS['전체'] = localPlaces().length + localFoods().length;
+    LOCAL_COUNTS['관광명소'] = localPlaces().length;
+    LOCAL_COUNTS['맛집'] = localFoods().length;
+    $$('#local-filters .filter').forEach((b) => {
+      const key = b.dataset.localFilter;
+      const on = key === localFilter;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.innerHTML = esc(key) + '<em class="filter-n">' + (LOCAL_COUNTS[key] || 0) + '</em>';
+    });
+  }
+
+  function renderLocal () {
+    const box = $('#local-list');
+    if (!box) return;
+    const all = localFeed();
+    const list = localFilter === '전체' ? all
+      : all.filter((p) => localFilter === '관광명소' ? isPlacePost(p) : isFoodPost(p));
+    box.innerHTML = list.length
+      ? list.map((p) => isPlacePost(p) ? placeCard(p) : promoCard(p, '맛집')).join('')
+      : listEmpty('<div class="empty"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>' +
+        (localFilter === '전체' ? '아직 로컬 글이 없어요.' : localFilter + ' 글이 아직 없어요.') +
+        '<br />동네 명소·맛집을 첫 번째로 알려주세요.</div>');
+    paintLocalFilters();
+  }
+
+  function setLocalFilter (key) {
+    localFilter = key;
+    renderLocal();
+  }
+
+  function setPromoFilter (key) {
+    promoFilter = key;
+    $$('#promo-filters .filter').forEach((b) => {
+      const on = b.dataset.filter === key;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    renderPromos();
+  }
+
+  /* 올린·고진 글의 갈래에 맞는 탭을 열어준다 (로컬 ↔ 홍보게시판) */
+  function goToPostBoard (p) {
+    if (!p) return;
+    if (p.localType) {
+      setLocalFilter('전체');
+      switchTab('local');
+    } else if (p.kind === 'promo') {
+      setPromoFilter('전체');
+      switchTab('promo');
+    }
   }
 
   /* ────────────────────────── 5-c. 일자리 ────────────────────────── */
@@ -1036,8 +1148,17 @@
     const p = findPost(id);
     const el = $('[data-post="' + id + '"]');
     if (!p || !el) return;
-    el.outerHTML = p.kind === 'thread' ? threadCard(p) : p.kind === 'job' ? jobCard(p) : promoCard(p);
+    el.outerHTML = postCardHTML(p);
     updateFab();
+  }
+
+  /* 한 글을 지금 탭에 맞는 카드 모양으로 그린다 (댓글 펼침·수정 뒤 다시 그리기 공통) */
+  function postCardHTML (p) {
+    if (p.kind === 'job') return jobCard(p);
+    if (isPlacePost(p)) return placeCard(p);
+    if (isFoodPost(p)) return promoCard(p, '맛집');
+    if (p.kind === 'thread') return threadCard(p);
+    return promoCard(p);
   }
 
   /* 서버가 돌려준 글 한 줄을 화면 상태에 반영한다 (수정·재검증 공통) */
@@ -1245,6 +1366,7 @@
     renderMe();
     renderTagFilters();
     renderThreads();
+    renderLocal();
     renderPromos();
     renderOfficialJobs();
     renderJobs();
@@ -1535,6 +1657,7 @@
             threadFilter = '전체';
             renderTagFilters();
             renderThreads();
+            renderLocal();
             toast('글을 수정했어요');
             scheduleSync(1200);
             return;
@@ -1570,10 +1693,13 @@
   function openComposePromo (defaultType, edit) {
     const isEdit = !!(edit && edit.id);
     let type = isEdit ? (edit.type || '맛집 추천')
-      : (PROMO_TYPES.indexOf(defaultType) >= 0 ? defaultType : '맛집 추천');
+      : (PROMO_TYPES.indexOf(defaultType) >= 0 ? defaultType : '사장님 홍보');
+    /* 맛집 추천은 '로컬' 탭으로, 사장님 홍보는 '홍보게시판'으로 들어간다 (v23) */
+    const sheetTitle = (t) => t === '맛집 추천' ? '맛집 추천 쓰기' : '가게 홍보 쓰기';
+    const destLabel = (t) => t === '맛집 추천' ? '로컬 탭에 바로 올라가요.' : '홍보게시판에 바로 올라가요.';
     openSheet({
-      title: isEdit ? '홍보글 수정' : '홍보글 쓰기',
-      sub: isEdit ? '내용과 사진을 고칠 수 있어요' : '맛집 추천도, 가게 홍보도 여기서',
+      title: isEdit ? '홍보글 수정' : sheetTitle(type),
+      sub: isEdit ? '내용과 사진을 고칠 수 있어요' : '동네 맛집 추천도, 가게 홍보도 여기서',
       body:
         '<div class="form-field"><span class="form-label">구분</span><div class="pick-chips" data-pick="type">' +
           PROMO_TYPES.map((t) => '<button type="button" class="pick' + (t === type ? ' is-on' : '') + '" data-val="' + esc(t) + '">' + esc(t) + '</button>').join('') +
@@ -1597,7 +1723,7 @@
             '<span class="photo-meta" id="pr-photo-meta"></span>' +
             '<button class="photo-del" type="button" id="pr-photo-del" aria-label="사진 삭제"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>' +
           '</div></div>' +
-        '<p class="sheet-note"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>홍보게시판에 바로 올라가요.</p>' +
+        '<p class="sheet-note" id="pr-dest"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span>' + esc(destLabel(type)) + '</span></p>' +
         '<button class="btn btn-primary btn-lg" type="button" id="pr-submit">' + (isEdit ? '수정 완료' : '올리기') + '</button>',
       onMount: (wrap) => {
         const label = $('#pr-benefit-label');
@@ -1666,6 +1792,10 @@
             label.textContent = '추천 포인트 한 줄';
             benefit.placeholder = '예) 웨이팅 없고 국물이 진해요';
           }
+          const dest = $('#pr-dest span');
+          if (dest) dest.textContent = destLabel(type);
+          const h2 = wrap.querySelector('.sheet-head h2');
+          if (h2 && !isEdit) h2.textContent = sheetTitle(type);
         };
         syncLabel();
         body.addEventListener('input', () => { cnt.textContent = body.value.length + '/300'; });
@@ -1696,16 +1826,9 @@
               body: body.value.trim(), meta: { shop: shop }, image_url: imageUrl || null
             });
             if (!data) { btn.disabled = false; btn.textContent = '수정 완료'; return; }
-            applyPostRow(data);
+            const edited = applyPostRow(data);
             closeOverlay();
-            switchTab('promo');
-            promoFilter = '전체';
-            $$('#promo-filters .filter').forEach((b) => {
-              const on = b.dataset.filter === '전체';
-              b.classList.toggle('is-on', on);
-              b.setAttribute('aria-selected', on ? 'true' : 'false');
-            });
-            renderPromos();
+            goToPostBoard(edited);
             toast('글을 수정했어요');
             scheduleSync(1200);
             return;
@@ -1718,19 +1841,12 @@
             client_id: clientId(), meta: { shop: shop }, image_url: imageUrl || null
           });
           if (!data) { btn.disabled = false; btn.textContent = '올리기'; return; }
-          state.promos.unshift(rowToPost(data));
+          const created = applyPostRow(data);
           lastSig = '';
           closeOverlay();
-          switchTab('promo');
-          promoFilter = '전체';
-          $$('#promo-filters .filter').forEach((b) => {
-            const on = b.dataset.filter === '전체';
-            b.classList.toggle('is-on', on);
-            b.setAttribute('aria-selected', on ? 'true' : 'false');
-          });
-          renderPromos();
+          goToPostBoard(created);
           window.scrollTo(0, 0);
-          toast('홍보글을 올렸어요 — 다른 청년 폰에도 보여요');
+          toast(type === '맛집 추천' ? '맛집 추천을 올렸어요 — 로컬 탭에 보여요' : '홍보글을 올렸어요 — 다른 청년 폰에도 보여요');
           scheduleSync(1500);
         });
       }
@@ -1848,6 +1964,7 @@
           closeOverlay();
           renderMe();
           renderThreads();
+          renderLocal();
           renderPromos();
           toast('프로필을 저장했어요');
         });
@@ -1897,6 +2014,7 @@
           delete replyState[id];
           closeOverlay();
           renderThreads();
+          renderLocal();
           renderPromos();
           renderJobs();
           toast('글을 삭제했어요');
@@ -2026,8 +2144,9 @@
       t.classList.toggle('is-on', on);
       t.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    // 홍보게시판·안성청년소식은 패널 안 버튼을 쓰므로 둥근 글쓰기 버튼은 커뮤니티에서만
+    // 홍보게시판·로컬·청년소식은 패널 안 버튼을 쓰므로 둥근 글쓰기 버튼은 커뮤니티에서만
     updateFab();
+    if (tab === 'local') renderLocal();
     window.scrollTo(0, 0);
     scheduleSync(150);   // 탭을 열 때마다 최신 글 확인
   }
@@ -2042,26 +2161,30 @@
     // 글쓰기 진입
     $('#composer-mini').addEventListener('click', () => openComposeThread());
     $('#fab').addEventListener('click', () => {
-      if (currentTab === 'promo') openComposePromo('맛집 추천');
+      if (currentTab === 'local') openComposePromo('맛집 추천');
+      else if (currentTab === 'promo') openComposePromo('사장님 홍보');
       else openComposeThread();
     });
     $('#promo-cta').addEventListener('click', () => openComposePromo('사장님 홍보'));
-    $('#promo-write').addEventListener('click', () => openComposePromo('맛집 추천'));
+    $('#promo-write').addEventListener('click', () => openComposePromo('사장님 홍보'));
+    $('#local-write').addEventListener('click', () => openComposePromo('맛집 추천'));
     $('#me-btn').addEventListener('click', openProfile);
     $('#share-btn').addEventListener('click', shareApp);
     $('#brand').addEventListener('click', (e) => { e.preventDefault(); switchTab('threads'); });
+
+    // 로컬 분류 필터
+    $('#local-filters').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-local-filter]');
+      if (!b) return;
+      setLocalFilter(b.dataset.localFilter);
+      window.scrollTo(0, 0);
+    });
 
     // 홍보게시판 필터
     $('#promo-filters').addEventListener('click', (e) => {
       const b = e.target.closest('[data-filter]');
       if (!b) return;
-      promoFilter = b.dataset.filter;
-      $$('#promo-filters .filter').forEach((x) => {
-        const on = x === b;
-        x.classList.toggle('is-on', on);
-        x.setAttribute('aria-selected', on ? 'true' : 'false');
-      });
-      renderPromos();
+      setPromoFilter(b.dataset.filter);
     });
 
     // 커뮤니티 태그 필터 + 태그추가
