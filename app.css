@@ -738,3 +738,19 @@ img{display:block;max-width:100%;}
   .tab .ic{width:21px;height:21px;}
   .tab::before{width:42px;height:27px;}
 }
+
+/* ───────────── 관리자 탭 (v24) ─────────────
+   운영자 기기에서만 6번째 탭이 생긴다. 390~430px 폭에서도 한 줄로 유지되게
+   글자·아이콘을 살짝 줄이고 넘침을 막는다. */
+.tabbar.has-admin .tab{padding-left:0;padding-right:0;overflow:hidden;}
+.tabbar.has-admin .tab span{font-size:9.2px;letter-spacing:-0.06em;overflow:hidden;text-overflow:clip;}
+.tabbar.has-admin .tab .ic{width:20px;height:20px;}
+.tabbar.has-admin .tab::before{width:38px;height:26px;}
+@media (max-width:380px){
+  .tabbar.has-admin .tab span{font-size:8.6px;letter-spacing:-0.07em;}
+  .tabbar.has-admin .tab .ic{width:19px;height:19px;}
+  .tabbar.has-admin .tab::before{width:34px;height:25px;}
+}
+/* 관리자 패널은 시트 안이 아니라 화면 전체 폭을 쓴다 */
+#panel-admin .adm{margin-top:0;}
+#panel-admin .adm-kpi strong{font-size:20px;}

@@ -6,6 +6,7 @@ GitHub Pages(<https://orangekebeat-coder.github.io/anseong-cheongnyeon-on/>)도 
 - 가입을 마치면 "짧게 한마디 인사 남겨볼까요?" 시트가 떠서 추천 문구 3개 중 하나를 누르거나 직접 한 줄을 적어 `#가입인사` 글로 올릴 수 있습니다(건너뛰기 가능).
 - 커뮤니티(스레드) · 로컬(티맵 순위 관광명소 + 동네 맛집 추천) · 홍보게시판 · 일자리(청년정책/공식 채용정보 + 동네 구인·구직) · 청년소식 5개 탭
 - **로컬 탭(v23)**: DB 스키마는 그대로 두고 글의 `board`·`tag`·`meta` 로 나눕니다. 관광명소 = 커뮤니티 글 중 `meta.place` 가 있는 글(+ `tag='관광명소'` 홍보글), 맛집 = `tag='맛집 추천'` 홍보글. 필터는 `전체`·`관광명소`·`맛집` 이고 최신순입니다. 맛집 추천을 쓰면 로컬 탭으로, 사장님 홍보를 쓰면 홍보게시판으로 들어갑니다.
+- **관리자 탭(v24)**: `?admin=<운영자 토큰>` 으로 한 번 들어온 기기(=`localStorage` `cheongnyeon-on.admin.v1`)에만 하단 6번째 탭 `관리자` 가 생깁니다. 일반 방문자에게는 탭 버튼도 패널도 없습니다. 탭을 열 때마다 `get_admin_stats` 로 최신 숫자를 받아오고, 통계 카드는 '내 프로필' 시트에서 빼서 이 탭 하나로 모았습니다. `운영자 모드 끄기` 를 누르면 탭이 사라집니다.
 - 홍보게시판 글에는 **사진 1장(선택)** 을 붙일 수 있습니다. 폰 사진은 올리기 전에 canvas로 긴 변 900px·JPEG(목표 200KB)로 줄이고, Supabase Storage `promo-images` 버킷에 올려 공개 URL을 `posts.image_url` 에 저장합니다. Storage가 막힌 환경에서는 작은 data URL로 대신 저장하고, 피드 카드에서 사진을 누르면 라이트박스로 크게 볼 수 있습니다.
 - 상단 `공유` 버튼: 모바일에서는 기본 공유 시트(카톡·인스타 등), 그 외에는 링크 복사 + 토스트
 - 청년소식의 마감 있는 공고는 카드에 D-day 칩(D-3, D-1, 오늘 마감)이 자동으로 표시됩니다.
@@ -32,7 +33,7 @@ v6부터 글·댓글·답글·좋아요는 기기(localStorage)가 아니라 **�
 
 ## 에셋 버전
 
-앱을 고칠 때는 `index.html`의 `app.css?v=`, `app.js?v=`와 `sw.js`의 `CACHE`(`cheongnyeon-on-vN`), `app.js`의 `CHEONGNYEON_ON_VERSION`을 함께 올립니다. 현재 v23 / `app.js?v=26` · `app.css?v=26` (캐시 `cheongnyeon-on-v23`).
+앱을 고칠 때는 `index.html`의 `app.css?v=`, `app.js?v=`와 `sw.js`의 `CACHE`(`cheongnyeon-on-vN`), `app.js`의 `CHEONGNYEON_ON_VERSION`을 함께 올립니다. 현재 v24 / `app.js?v=27` · `app.css?v=27` (캐시 `cheongnyeon-on-v24`).
 외부 CDN(`@supabase/supabase-js`)과 Supabase API 요청은 서비스 워커가 가로채지 않습니다(다른 출처는 그대로 통과).
 
 ## 지역 확장 메모

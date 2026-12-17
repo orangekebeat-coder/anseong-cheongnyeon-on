@@ -1,10 +1,10 @@
 /* 안성청년ON 서비스 워커 — HTML/JS/CSS는 네트워크 우선(새 버전이 바로 보이게) */
-const CACHE = 'cheongnyeon-on-v23';
+const CACHE = 'cheongnyeon-on-v24';
 const CORE = [
   './',
   './index.html',
-  './app.css?v=26',
-  './app.js?v=26',
+  './app.css?v=27',
+  './app.js?v=27',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png'

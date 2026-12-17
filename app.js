@@ -9,7 +9,7 @@
   const BRAND = { region: '안성', name: '안성청년ON' };
 
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v23';
+  window.CHEONGNYEON_ON_VERSION = 'v24';
 
   // 공용 DB(Supabase) — 공개용 publishable 키만 쓴다. service_role 키는 절대 프론트에 넣지 않는다.
   const SUPABASE_URL = 'https://tsxkskpchbldfwvdtuoz.supabase.co';
@@ -410,6 +410,7 @@
 
   async function bootAnalytics () {
     try { await verifyAdmin(); } catch (e) {}
+    applyAdminTab();   // 토큰이 확인된 기기에서만 하단 '관리자' 탭이 생긴다
     logView('visit');
   }
 
@@ -465,23 +466,57 @@
     '</section>';
   }
 
+  /* 하단 '관리자' 탭은 운영자 토큰이 확인된 기기에서만 보인다.
+     일반 방문자는 탭 버튼 자체가 hidden 이고, 패널도 비어 있다. */
+  function applyAdminTab () {
+    const tabBtn = $('#tab-admin');
+    const bar = $('.tabbar');
+    const panel = $('#panel-admin');
+    const host = $('#adm-host');
+    if (tabBtn) tabBtn.hidden = !ADMIN.on;
+    if (bar) bar.classList.toggle('has-admin', !!ADMIN.on);
+    if (!ADMIN.on) {
+      if (host) host.innerHTML = '';
+      if (panel) panel.hidden = true;
+      if (currentTab === 'admin') switchTab('threads');
+    }
+  }
+
+  function renderAdminPanel () {
+    const host = $('#adm-host');
+    if (!host) return;
+    if (!ADMIN.on) { host.innerHTML = ''; return; }
+    host.innerHTML = adminSectionHTML();
+    bindAdminCard(host);
+  }
+
+  /* 탭에 들어올 때마다 최신 숫자를 다시 받아온다 */
+  async function loadAdminStats () {
+    if (!ADMIN.on) return false;
+    const r = await fetchAdminStats();
+    if (r.status === 'ok') ADMIN.data = r.data;
+    const body = $('#adm-body');
+    if (body) {
+      body.innerHTML = ADMIN.data
+        ? adminCardBody(ADMIN.data)
+        : '<p class="sheet-note">통계를 불러오지 못했어요. 아래 <b>새로고침</b>을 눌러 다시 시도해 주세요.</p>';
+    }
+    if (r.status !== 'ok') toast('통계를 불러오지 못했어요. 잠시 후 다시 시도해 주세요');
+    return r.status === 'ok';
+  }
+
   function bindAdminCard (root) {
+    if (root.dataset.admBound === '1') return;
+    root.dataset.admBound = '1';
     root.addEventListener('click', async (e) => {
       if (e.target.closest('#adm-refresh')) {
-        const btn = root.querySelector('#adm-refresh');
-        if (btn) { btn.disabled = true; btn.textContent = '새로고침 중…'; }
-        const r = await fetchAdminStats();
-        if (r.status === 'ok') ADMIN.data = r.data;
-        const body = root.querySelector('#adm-body');
-        if (body) body.innerHTML = adminCardBody(ADMIN.data);
-        if (r.status !== 'ok') toast('통계를 불러오지 못했어요. 잠시 후 다시 시도해 주세요');
+        await loadAdminStats();
         return;
       }
       if (e.target.closest('#adm-off')) {
         try { localStorage.removeItem(ADMIN_KEY); } catch (err) {}
         ADMIN.token = ''; ADMIN.on = false; ADMIN.data = null;
-        const sec = root.querySelector('#adm');
-        if (sec) sec.remove();
+        applyAdminTab();   // 탭이 사라지고 화면도 커뮤니티로 돌아간다
         toast('운영자 모드를 껐어요. 다시 켜려면 운영자 주소로 들어와 주세요');
       }
     });
@@ -1937,7 +1972,6 @@
       title: '내 프로필',
       sub: '닉네임과 사는 곳은 언제든 바꿀 수 있어요',
       body:
-        (ADMIN.on ? adminSectionHTML() : '') +
         '<div class="form-field"><label class="form-label" for="ep-nick">닉네임</label>' +
           '<input class="input" id="ep-nick" type="text" maxlength="10" value="' + esc(state.nickname) + '" /></div>' +
         '<div class="form-field"><span class="form-label">사는 곳</span>' +
@@ -1947,7 +1981,6 @@
         '<p class="sheet-note"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>출생연도는 공개되지 않아요.</p>' +
         '<button class="btn btn-primary btn-lg" type="button" id="ep-save">저장하기</button>',
       onMount: (wrap) => {
-        if (wrap.querySelector('#adm')) bindAdminCard(wrap);
         wrap.querySelector('#ep-regions').addEventListener('click', (e) => {
           const b = e.target.closest('[data-r]');
           if (!b) return;
@@ -2137,6 +2170,7 @@
   /* ────────────────────────── 10. 탭 이동 / 이벤트 ────────────────────────── */
   let currentTab = 'threads';
   function switchTab (tab) {
+    if (tab === 'admin' && !ADMIN.on) tab = 'threads';   // 운영자 기기가 아니면 열리지 않는다
     currentTab = tab;
     $$('.panel').forEach((p) => { p.hidden = p.dataset.panel !== tab; });
     $$('.tab').forEach((t) => {
@@ -2147,6 +2181,7 @@
     // 홍보게시판·로컬·청년소식은 패널 안 버튼을 쓰므로 둥근 글쓰기 버튼은 커뮤니티에서만
     updateFab();
     if (tab === 'local') renderLocal();
+    if (tab === 'admin') { renderAdminPanel(); loadAdminStats(); }
     window.scrollTo(0, 0);
     scheduleSync(150);   // 탭을 열 때마다 최신 글 확인
   }

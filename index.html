@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="apple-touch-icon" href="icons/icon-192.png" />
 <link rel="icon" href="icons/icon-192.png" />
-<link rel="stylesheet" href="app.css?v=26" />
+<link rel="stylesheet" href="app.css?v=27" />
 </head>
 <body>
 
@@ -38,6 +38,7 @@
   <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3.6l1.7 5 5 1.7-5 1.7-1.7 5-1.7-5-5-1.7 5-1.7z"/><path d="M18.4 16.2l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.6" r="3"/><path d="M3.4 19c0-2.9 2.5-4.8 5.6-4.8s5.6 1.9 5.6 4.8"/><circle cx="16.8" cy="9.4" r="2.4"/><path d="M15.4 14.4c2.6.2 4.6 1.9 4.6 4.2"/></symbol>
   <symbol id="i-news" viewBox="0 0 24 24"><rect x="3.6" y="5" width="16.8" height="14" rx="2.2"/><path d="M7 9.2h6.6M7 12.4h10M7 15.6h6"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4.4 19.8h15.2"/><path d="M7.6 19.8v-6.2M12 19.8V8.4M16.4 19.8v-9"/></symbol>
   <symbol id="i-brief" viewBox="0 0 24 24"><rect x="3.4" y="7.4" width="17.2" height="12.2" rx="2.4"/><path d="M9 7.4V5.8A1.8 1.8 0 0 1 10.8 4h2.4A1.8 1.8 0 0 1 15 5.8v1.6M3.4 12.4h17.2M12 11.4v3.2"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l3 1.8"/></symbol>
   <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.4" y="6.6" width="17.2" height="12.8" rx="2.6"/><path d="M3.4 10.6h17.2M16.4 15.2h1.8"/></symbol>
@@ -256,6 +257,15 @@
           안성시·안성배움e·안성맞춤아트홀·경기도 2026.12.16 확인 · 카드를 누르면 새 창에서 열려요
         </p>
       </section>
+
+      <!-- 📊 관리자 (운영자 기기에서만 보인다) -->
+      <section class="panel" data-panel="admin" id="panel-admin" aria-label="관리자" hidden>
+        <div class="feed-head">
+          <h1>관리자</h1>
+          <p>이 기기에서만 보이는 운영자 통계</p>
+        </div>
+        <div id="adm-host"></div>
+      </section>
     </main>
 
     <button class="fab" type="button" id="fab" aria-label="글쓰기">
@@ -278,6 +288,9 @@
       <button class="tab" type="button" role="tab" data-tab="news" aria-selected="false">
         <svg class="ic" aria-hidden="true"><use href="#i-news"/></svg><span>청년소식</span>
       </button>
+      <button class="tab" type="button" role="tab" data-tab="admin" id="tab-admin" aria-selected="false" hidden>
+        <svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg><span>관리자</span>
+      </button>
     </nav>
   </div>
 
@@ -287,7 +300,7 @@
 
 <noscript><p class="noscript">안성청년ON을 사용하려면 자바스크립트를 켜 주세요.</p></noscript>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="app.js?v=26"></script>
+<script src="app.js?v=27"></script>
 <script>
 /* 폰에 예전 버전이 캐시로 남아 있을 때 한 번만 새로 받아온다 */
 (function () {
