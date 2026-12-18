@@ -9,7 +9,7 @@
   const BRAND = { region: '안성', name: '안성청년ON' };
 
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v25';
+  window.CHEONGNYEON_ON_VERSION = 'v26';
 
   // 공용 DB(Supabase) — 공개용 publishable 키만 쓴다. service_role 키는 절대 프론트에 넣지 않는다.
   const SUPABASE_URL = 'https://tsxkskpchbldfwvdtuoz.supabase.co';
@@ -127,8 +127,12 @@
     } catch (e) { /* 조용히 넘어간다 */ }
   }
 
+  /* '로컬' 탭(맛집·관광명소)에는 망고가 올린 글만 들어간다 (v26).
+     이용객·사장님이 쓴 '맛집 추천'·홍보 글은 같은 제목이라도 '홍보게시판'에 남긴다. */
+  const MANGO_CLIENT_ID = '9ba814b8-b246-423f-93c6-4ddf87da4a34';
   function rowToPost (r) {
     const meta = r.meta || {};
+    const isMango = (r.client_id === MANGO_CLIENT_ID || r.author_name === '망고');
     const base = {
       id: r.id, author: r.author_name || '청년', region: r.region || '',
       ts: Date.parse(r.created_at), likes: r.likes_count || 0,
@@ -142,7 +146,7 @@
         kind:'promo', type: type, shop: meta.shop || meta.place || r.author_name || '',
         benefit: r.highlight || '', body: r.body || '', image: r.image_url || '',
         place: isPlace ? (meta.place || '') : '',
-        localType: type === '맛집 추천' ? 'food' : (isPlace ? 'place' : '')
+        localType: isMango ? (type === '맛집 추천' ? 'food' : (isPlace ? 'place' : '')) : ''
       });
     }
     if (r.board === 'job') {
@@ -152,7 +156,8 @@
       });
     }
     // 커뮤니티 글 중 meta.place 가 있으면 '로컬' 탭의 관광명소 글이다 (댓글·좋아요·ID는 그대로)
-    const isPlace = !!meta.place;
+    // 망고가 올린 글만 로컬로 보낸다 (v26)
+    const isPlace = isMango && !!meta.place;
     return Object.assign(base, {
       kind:'thread', tag: r.tag || '일상', text: r.body || '', image: r.image_url || '',
       place: isPlace ? meta.place : '', localType: isPlace ? 'place' : ''
