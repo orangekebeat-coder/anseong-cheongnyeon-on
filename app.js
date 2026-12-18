@@ -9,7 +9,7 @@
   const BRAND = { region: '안성', name: '안성청년ON' };
 
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v26';
+  window.CHEONGNYEON_ON_VERSION = 'v27';
 
   // 공용 DB(Supabase) — 공개용 publishable 키만 쓴다. service_role 키는 절대 프론트에 넣지 않는다.
   const SUPABASE_URL = 'https://tsxkskpchbldfwvdtuoz.supabase.co';
@@ -127,26 +127,34 @@
     } catch (e) { /* 조용히 넘어간다 */ }
   }
 
-  /* '로컬' 탭(맛집·관광명소)에는 망고가 올린 글만 들어간다 (v26).
-     이용객·사장님이 쓴 '맛집 추천'·홍보 글은 같은 제목이라도 '홍보게시판'에 남긴다. */
+  /* '로컬' 탭(맛집·관광명소) 분류 (v27)
+     · 망고가 올린 글은 기존처럼 로컬로 보낸다 (v26)
+     · 로컬 탭 전용 글쓰기로 올린 글(meta.source_tab='local' · local_kind)은 작성자가 일반 이용자여도 로컬로 보낸다
+     · 홍보게시판에서 쓴 글(meta.source_tab 없음)은 일반 이용자 글이면 계속 홍보게시판에 남긴다 */
   const MANGO_CLIENT_ID = '9ba814b8-b246-423f-93c6-4ddf87da4a34';
   function rowToPost (r) {
     const meta = r.meta || {};
     const isMango = (r.client_id === MANGO_CLIENT_ID || r.author_name === '망고');
+    const fromLocal = meta.source_tab === 'local' || !!meta.local_kind;
     const base = {
       id: r.id, author: r.author_name || '청년', region: r.region || '',
       ts: Date.parse(r.created_at), likes: r.likes_count || 0,
       mine: r.client_id === clientId(),
-      place: '', rank: meta.tmap_rank || 0, localType: ''
+      place: '', rank: meta.tmap_rank || 0, localType: '',
+      localSource: fromLocal, localKind: meta.local_kind || '',
+      metaPoint: meta.point || '', metaRegion: meta.region || ''
     };
     if (r.board === 'promo') {
       const type = r.tag || '맛집 추천';
       const isPlace = type === '관광명소';
+      let localType = '';
+      if (isMango) localType = type === '맛집 추천' ? 'food' : (isPlace ? 'place' : '');
+      else if (fromLocal) localType = (meta.local_kind === 'tour' || meta.local_kind === 'place' || isPlace) ? 'place' : (type === '맛집 추천' || meta.local_kind === 'food' ? 'food' : '');
       return Object.assign(base, {
         kind:'promo', type: type, shop: meta.shop || meta.place || r.author_name || '',
-        benefit: r.highlight || '', body: r.body || '', image: r.image_url || '',
+        benefit: r.highlight || meta.point || '', body: r.body || '', image: r.image_url || '',
         place: isPlace ? (meta.place || '') : '',
-        localType: isMango ? (type === '맛집 추천' ? 'food' : (isPlace ? 'place' : '')) : ''
+        localType: localType
       });
     }
     if (r.board === 'job') {
@@ -156,10 +164,12 @@
       });
     }
     // 커뮤니티 글 중 meta.place 가 있으면 '로컬' 탭의 관광명소 글이다 (댓글·좋아요·ID는 그대로)
-    // 망고가 올린 글만 로컬로 보낸다 (v26)
-    const isPlace = isMango && !!meta.place;
+    // 망고 글(v26)과 로컬 탭 전용 글쓰기(v27)만 로컬로 보낸다
+    const isPlace = (isMango && !!meta.place) ||
+      (fromLocal && (meta.local_kind === 'tour' || meta.local_kind === 'place' || (!meta.local_kind && !!meta.place)));
     return Object.assign(base, {
       kind:'thread', tag: r.tag || '일상', text: r.body || '', image: r.image_url || '',
+      benefit: r.highlight || meta.point || '',
       place: isPlace ? meta.place : '', localType: isPlace ? 'place' : ''
     });
   }
@@ -1231,7 +1241,8 @@
   function openEditPost (id) {
     const p = findPost(id);
     if (!p || !p.mine) return;
-    if (p.kind === 'job') openComposeJob(p);
+    if (p.localSource) openComposeLocal(p);
+    else if (p.kind === 'job') openComposeJob(p);
     else if (p.kind === 'promo') openComposePromo(p.type, p);
     else openComposeThread(p);
   }
@@ -1916,6 +1927,191 @@
     });
   }
 
+  /* ────────────────────────── 7-b. 로컬 전용 글쓰기 (v27) ──────────────────────────
+     '로컬' 탭의 '추천 글쓰기'에서 여는 시트. 맛집 추천은 홍보게시판(promo), 안성 가볼만한곳은
+     커뮤니티(community)에 저장하되 meta.source_tab='local'·local_kind 를 남겨
+     rowToPost 가 작성자와 상관없이 로컬 탭으로 분류하게 한다. */
+  const LOCAL_KINDS = ['맛집 추천', '안성 가볼만한곳'];
+  function openComposeLocal (edit) {
+    const isEdit = !!(edit && edit.id);
+    let type = isEdit
+      ? ((edit.localKind === 'tour' || edit.type === '안성 가볼만한곳') ? '안성 가볼만한곳' : '맛집 추천')
+      : (localFilter === '관광명소' ? '안성 가볼만한곳' : '맛집 추천');
+    const cfg = (t) => t === '안성 가볼만한곳'
+      ? { placeLabel:'장소명', placePh:'예) 고삼호수 둘레길', pointPh:'예) 노을 질 때 산책하기 좋아요',
+          bodyPh:'어떤 곳인지, 어떻게 즐기면 좋은지 알려주세요.' }
+      : { placeLabel:'상호명', placePh:'예) 카페 온도', pointPh:'예) 웨이팅 없고 국물이 진해요',
+          bodyPh:'어떤 맛집인지, 뭐가 맛있는지 알려주세요.' };
+    const c0 = cfg(type);
+    const initPlace = isEdit ? (edit.place || edit.shop || '') : '';
+    const initRegion = isEdit ? (edit.metaRegion || edit.region || myRegion()) : myRegion();
+    const initPoint = isEdit ? (edit.metaPoint || edit.benefit || '') : '';
+    const initBody = isEdit ? (edit.body || edit.text || '') : '';
+    openSheet({
+      title: isEdit ? '로컬 글 수정' : '로컬 추천 글쓰기',
+      sub: isEdit ? '내용과 사진을 고칠 수 있어요' : '안성 맛집 추천도, 가볼만한곳 소개도 자유롭게 올려보세요',
+      body:
+        '<div class="form-field"><span class="form-label">구분</span><div class="pick-chips" data-pick="local-kind">' +
+          LOCAL_KINDS.map((t) => '<button type="button" class="pick' + (t === type ? ' is-on' : '') + '" data-val="' + esc(t) + '" aria-pressed="' + (t === type ? 'true' : 'false') + '">' + esc(t) + '</button>').join('') +
+        '</div></div>' +
+        '<div class="form-field"><label class="form-label" id="lc-place-label" for="lc-place">' + esc(c0.placeLabel) + '</label>' +
+          '<input class="input" id="lc-place" type="text" maxlength="24" placeholder="' + esc(c0.placePh) + '" value="' + esc(initPlace) + '" /></div>' +
+        '<div class="form-field"><label class="form-label" for="lc-region">동네</label>' +
+          '<select class="select" id="lc-region">' +
+            REGIONS.map((r) => '<option value="' + esc(r) + '"' + (r === initRegion ? ' selected' : '') + '>' + esc(r) + '</option>').join('') +
+          '</select></div>' +
+        '<div class="form-field"><label class="form-label" id="lc-point-label" for="lc-point">추천 포인트 한 줄</label>' +
+          '<input class="input" id="lc-point" type="text" maxlength="40" placeholder="' + esc(c0.pointPh) + '" value="' + esc(initPoint) + '" /></div>' +
+        '<div class="form-field"><label class="form-label" for="lc-body">소개글</label>' +
+          '<textarea class="textarea" id="lc-body" maxlength="300" placeholder="' + esc(c0.bodyPh) + '"></textarea>' +
+          '<span class="count" id="lc-count">0/300</span></div>' +
+        '<div class="form-field"><span class="form-label">사진 (선택)</span>' +
+          '<input class="photo-input" id="lc-photo" type="file" accept="image/*" aria-label="사진 첨부" />' +
+          '<label class="photo-add" id="lc-photo-add" for="lc-photo">📷 사진 1장 첨부 (선택)</label>' +
+          '<div class="photo-prev" id="lc-photo-prev" hidden>' +
+            '<img id="lc-photo-img" alt="첨부한 사진 미리보기" />' +
+            '<span class="photo-meta" id="lc-photo-meta"></span>' +
+            '<button class="photo-del" type="button" id="lc-photo-del" aria-label="사진 삭제"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>' +
+          '</div></div>' +
+        '<p class="sheet-note" id="lc-dest"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span>로컬 탭에 바로 올라가요.</span></p>' +
+        '<button class="btn btn-primary btn-lg" type="button" id="lc-submit">' + (isEdit ? '수정 완료' : '올리기') + '</button>',
+      onMount: (wrap) => {
+        const placeLabel = $('#lc-place-label');
+        const placeInput = $('#lc-place');
+        const point = $('#lc-point');
+        const body = $('#lc-body');
+        const cnt = $('#lc-count');
+        if (isEdit) { body.value = initBody; cnt.textContent = body.value.length + '/300'; }
+
+        /* 사진 1장 — 고른 사진은 바로 줄이고 미리보기를 보여준다 */
+        let photo = null;
+        let keptImage = isEdit ? (edit.image || '') : '';
+        const photoInput = $('#lc-photo');
+        const photoAdd = $('#lc-photo-add');
+        const photoPrev = $('#lc-photo-prev');
+        const photoImg = $('#lc-photo-img');
+        const photoMeta = $('#lc-photo-meta');
+        const paintPhoto = () => {
+          if (photo) {
+            photoImg.src = photo.preview;
+            photoMeta.textContent = Math.max(1, Math.round(photo.bytes / 1024)) + 'KB';
+            photoPrev.hidden = false;
+            photoAdd.hidden = true;
+          } else if (keptImage) {
+            photoImg.src = keptImage;
+            photoMeta.textContent = '기존 사진';
+            photoPrev.hidden = false;
+            photoAdd.hidden = true;
+          } else {
+            photoPrev.hidden = true;
+            photoAdd.hidden = false;
+            photoImg.removeAttribute('src');
+            photoMeta.textContent = '';
+          }
+        };
+        paintPhoto();
+        const dropPhoto = () => {
+          if (photo && photo.preview) URL.revokeObjectURL(photo.preview);
+          photo = null;
+          keptImage = '';
+          photoInput.value = '';
+          paintPhoto();
+        };
+        photoInput.addEventListener('change', async () => {
+          const f = photoInput.files && photoInput.files[0];
+          if (!f) return;
+          if (!/^image\//.test(f.type || '')) { toast('사진 파일만 첨부할 수 있어요'); photoInput.value = ''; return; }
+          photoAdd.classList.add('is-busy');
+          photoAdd.textContent = '사진 준비 중…';
+          const res = await compressPhoto(f);
+          photoAdd.classList.remove('is-busy');
+          photoAdd.textContent = '📷 사진 1장 첨부 (선택)';
+          if (!res) { toast('이 사진은 첨부하지 못했어요. 다른 사진으로 해보세요'); photoInput.value = ''; return; }
+          if (photo && photo.preview) URL.revokeObjectURL(photo.preview);
+          photo = res;
+          photoInput.value = '';
+          paintPhoto();
+        });
+        $('#lc-photo-del').addEventListener('click', dropPhoto);
+
+        const syncLabels = () => {
+          const c = cfg(type);
+          placeLabel.textContent = c.placeLabel;
+          placeInput.placeholder = c.placePh;
+          point.placeholder = c.pointPh;
+          body.placeholder = c.bodyPh;
+          wrap.querySelectorAll('[data-pick="local-kind"] .pick').forEach((x) => {
+            const on = x.dataset.val === type;
+            x.classList.toggle('is-on', on);
+            x.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+        };
+        syncLabels();
+        body.addEventListener('input', () => { cnt.textContent = body.value.length + '/300'; });
+        wrap.querySelectorAll('[data-pick="local-kind"] .pick').forEach((b) => b.addEventListener('click', () => {
+          type = b.dataset.val;
+          syncLabels();
+        }));
+        $('#lc-submit').addEventListener('click', async () => {
+          const kind = type === '안성 가볼만한곳' ? 'tour' : 'food';
+          const place = placeInput.value.trim();
+          const pt = point.value.trim();
+          const text = body.value.trim();
+          if (place.length < 2) { toast(kind === 'tour' ? '장소명을 입력해 주세요' : '상호명을 입력해 주세요'); placeInput.focus(); return; }
+          if (pt.length < 2) { toast('추천 포인트를 한 줄로 적어 주세요'); point.focus(); return; }
+          if (text.length < 2) { toast('소개글을 조금만 더 적어주세요'); body.focus(); return; }
+          const btn = $('#lc-submit');
+          btn.disabled = true;
+          let imageUrl = keptImage;
+          if (photo) {
+            btn.textContent = '사진 올리는 중…';
+            imageUrl = await uploadPromoPhoto(photo.blob);
+            if (!imageUrl) { imageUrl = keptImage; toast('사진은 올리지 못해 글로만 올라가요'); }
+          }
+          const regionVal = $('#lc-region').value;
+          const meta = { place: place, region: regionVal, point: pt, source_tab: 'local', local_kind: kind };
+          const board = kind === 'tour' ? 'community' : 'promo';
+          const tag = kind === 'tour' ? '정보' : '맛집 추천';
+
+          if (isEdit) {
+            btn.textContent = '저장 중…';
+            const data = await updatePost(edit.id, {
+              board: board, tag: tag, region: regionVal, highlight: pt,
+              body: text, meta: meta, image_url: imageUrl || null
+            });
+            if (!data) { btn.disabled = false; btn.textContent = '수정 완료'; return; }
+            const edited = applyPostRow(data);
+            if (edited.kind === 'thread') state.promos = state.promos.filter((x) => x.id !== edited.id);
+            else if (edited.kind === 'promo') state.threads = state.threads.filter((x) => x.id !== edited.id);
+            lastSig = '';
+            closeOverlay();
+            localFilter = kind === 'tour' ? '관광명소' : '맛집';
+            switchTab('local');
+            toast('글을 수정했어요');
+            scheduleSync(1200);
+            return;
+          }
+
+          btn.textContent = '올리는 중…';
+          const data = await insertPost({
+            id: newId(), board: board, tag: tag, region: regionVal, highlight: pt,
+            body: text, author_name: me(), author_region: myRegion(), client_id: clientId(),
+            meta: meta, image_url: imageUrl || null
+          });
+          if (!data) { btn.disabled = false; btn.textContent = '올리기'; return; }
+          applyPostRow(data);
+          lastSig = '';
+          closeOverlay();
+          localFilter = kind === 'tour' ? '관광명소' : '맛집';
+          switchTab('local');
+          window.scrollTo(0, 0);
+          toast(kind === 'tour' ? '안성 가볼만한곳을 올렸어요 — 로컬 탭에 보여요' : '맛집 추천을 올렸어요 — 로컬 탭에 보여요');
+          scheduleSync(1500);
+        });
+      }
+    });
+  }
+
   /* ────────────────────────── 7-c. 가입 인사 (v20) ──────────────────────────
      온보딩을 막 마친 사람에게 부담 없는 한 줄 인사를 권한다.
      추천 문구를 누르면 입력창이 채워지고, 쓰지 않으면 '건너뛰기'로 그냥 시작한다. */
@@ -2224,13 +2420,13 @@
     // 글쓰기 진입
     $('#composer-mini').addEventListener('click', () => openComposeThread());
     $('#fab').addEventListener('click', () => {
-      if (currentTab === 'local') openComposePromo('맛집 추천');
+      if (currentTab === 'local') openComposeLocal();
       else if (currentTab === 'promo') openComposePromo('사장님 홍보');
       else openComposeThread();
     });
     $('#promo-cta').addEventListener('click', () => openComposePromo('사장님 홍보'));
     $('#promo-write').addEventListener('click', () => openComposePromo('사장님 홍보'));
-    $('#local-write').addEventListener('click', () => openComposePromo('맛집 추천'));
+    $('#local-write').addEventListener('click', () => openComposeLocal());
     $('#me-btn').addEventListener('click', openProfile);
     $('#share-btn').addEventListener('click', shareApp);
     $('#brand').addEventListener('click', (e) => { e.preventDefault(); switchTab('threads'); });
