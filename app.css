@@ -720,6 +720,29 @@ img{display:block;max-width:100%;}
 .adm-refresh{background:var(--mint-500);color:#fff;}
 .adm-refresh:disabled{background:#CFE9DE;color:#8CB8A6;}
 .adm-off{background:#fff;color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--line-2);}
+/* v28: 관리자 탭 '많이 본 글 TOP' */
+.adm-top-wrap{margin-top:12px;}
+.adm-top{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px;}
+.adm-top-li{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:11px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);}
+.adm-rank{flex:none;width:20px;height:20px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:900;background:var(--bg-soft);color:var(--ink-3);font-variant-numeric:tabular-nums;}
+.adm-rank.is-1{background:#FFF1D6;color:#B0720A;}
+.adm-rank.is-2{background:#EEF2F6;color:#5B6776;}
+.adm-rank.is-3{background:#FBEAE0;color:#A65A2A;}
+.adm-top-main{flex:1;min-width:0;}
+.adm-top-line{display:flex;align-items:center;gap:5px;min-width:0;}
+.adm-kind{flex:none;font-size:9.5px;font-weight:800;padding:2px 5px;border-radius:5px;letter-spacing:-0.02em;line-height:1.2;}
+.adm-kind-food{background:var(--amber-bg);color:var(--amber-ink);}
+.adm-kind-place{background:var(--blue-bg);color:var(--blue-ink);}
+.adm-kind-promo{background:var(--pink-bg);color:var(--pink-ink);}
+.adm-kind-job{background:var(--violet-bg);color:var(--violet-ink);}
+.adm-kind-news{background:var(--mint-50);color:var(--mint-700);}
+.adm-kind-story{background:var(--bg-soft);color:var(--ink-2);}
+.adm-top-title{flex:1;min-width:0;font-size:12px;font-weight:800;color:var(--ink);letter-spacing:-0.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.adm-top-meta{display:flex;align-items:center;gap:4px;margin-top:2px;font-size:10px;color:var(--ink-3);}
+.adm-top-who{font-weight:700;}
+.adm-top-num{flex:none;display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;}
+.adm-top-num b{font-size:12px;font-weight:900;color:var(--mint-700);font-variant-numeric:tabular-nums;}
+.adm-top-num small{font-size:9px;font-weight:700;color:var(--mint-600);font-variant-numeric:tabular-nums;}
 
 /* ───────────── 로컬 탭 (v23) ───────────── */
 .local-list{display:flex;flex-direction:column;gap:10px;}

@@ -9,7 +9,7 @@
   const BRAND = { region: '안성', name: '안성청년ON' };
 
   // 이 스크립트가 새 버전인지 표시 (index.html이 캐시된 구버전을 걸러내는 데 씀)
-  window.CHEONGNYEON_ON_VERSION = 'v27';
+  window.CHEONGNYEON_ON_VERSION = 'v28';
 
   // 공용 DB(Supabase) — 공개용 publishable 키만 쓴다. service_role 키는 절대 프론트에 넣지 않는다.
   const SUPABASE_URL = 'https://tsxkskpchbldfwvdtuoz.supabase.co';
@@ -436,6 +436,80 @@
     } catch (e) { return ''; }
   }
 
+  /* v28: 관리자 탭 '많이 본 글 TOP' — 글 분류(로컬 맛집/로컬 명소/홍보/이야기/일자리)와 제목 고르기 */
+  function topPostKind (p) {
+    const meta = p.meta || {};
+    const isMango = (p.client_id === MANGO_CLIENT_ID || p.author_name === '망고');
+    const fromLocal = meta.source_tab === 'local' || !!meta.local_kind;
+    if (p.board === 'job') return { key:'job', label:'일자리' };
+    if (p.board === 'promo') {
+      const type = p.tag || '맛집 추천';
+      const isPlace = type === '관광명소';
+      let localType = '';
+      if (isMango) localType = type === '맛집 추천' ? 'food' : (isPlace ? 'place' : '');
+      else if (fromLocal) localType = (meta.local_kind === 'tour' || meta.local_kind === 'place' || isPlace) ? 'place' : ((type === '맛집 추천' || meta.local_kind === 'food') ? 'food' : '');
+      if (localType === 'food') return { key:'food', label:'로컬 맛집' };
+      if (localType === 'place') return { key:'place', label:'로컬 명소' };
+      return { key:'promo', label:'홍보' };
+    }
+    const isPlace = (isMango && !!meta.place) ||
+      (fromLocal && (meta.local_kind === 'tour' || meta.local_kind === 'place' || (!meta.local_kind && !!meta.place)));
+    if (isPlace) return { key:'place', label:'로컬 명소' };
+    return { key:'story', label:'이야기' };
+  }
+  function topPostTitle (p) {
+    const meta = p.meta || {};
+    const firstLine = String(p.body || '').split('\n')[0].trim();
+    const t = p.title || meta.place || meta.shop || p.highlight || firstLine;
+    return String(t || (p.exists === false ? '삭제된 글' : '내용 없음')).replace(/\s+/g, ' ').slice(0, 60);
+  }
+  function topItemTitle (it) {
+    const list = it.type === 'job' ? JOB_LINKS : NEWS;
+    const found = list.filter((x) => x.id === it.id)[0];
+    return found ? found.title : (it.type === 'job' ? '일자리' : '청년소식') + ' ' + it.id;
+  }
+  function topPostsHTML (d) {
+    const list = (d.top_posts || []).slice(0, 10);
+    const items = (d.top_items || []).slice(0, 5);
+    if (!list.length && !items.length) return '';
+    let html = '';
+    if (list.length) {
+      html += '<div class="adm-top-wrap"><span class="adm-sub">🔥 많이 본 글 TOP</span><ol class="adm-top">' +
+        list.map((p, i) => {
+          const k = topPostKind(p);
+          const tv = Number(p.today_views) || 0;
+          return '<li class="adm-top-li">' +
+            '<span class="adm-rank' + (i < 3 ? ' is-' + (i + 1) : '') + '">' + (i + 1) + '</span>' +
+            '<div class="adm-top-main">' +
+              '<div class="adm-top-line"><span class="adm-kind adm-kind-' + k.key + '">' + esc(k.label) + '</span>' +
+              '<span class="adm-top-title">' + esc(topPostTitle(p)) + '</span></div>' +
+              '<div class="adm-top-meta"><span class="adm-top-who">' + esc(p.author_name || '청년') + '</span>' +
+              (p.tag ? '<span>· ' + esc(p.tag) + '</span>' : '') +
+              (p.created_at ? '<span>·</span><span>' + timeAgo(Date.parse(p.created_at)) + '</span>' : '') + '</div>' +
+            '</div>' +
+            '<span class="adm-top-num"><b>' + fmtN(p.views) + '회</b>' +
+              (tv > 0 ? '<small>오늘 +' + fmtN(tv) + '</small>' : '') + '</span>' +
+          '</li>';
+        }).join('') + '</ol></div>';
+    }
+    if (items.length) {
+      html += '<div class="adm-top-wrap"><span class="adm-sub">💼 일자리 · 📰 청년소식 클릭 TOP</span><ol class="adm-top">' +
+        items.map((it, i) => {
+          const tv = Number(it.today_views) || 0;
+          const isJob = it.type === 'job';
+          return '<li class="adm-top-li">' +
+            '<span class="adm-rank' + (i < 3 ? ' is-' + (i + 1) : '') + '">' + (i + 1) + '</span>' +
+            '<div class="adm-top-main"><div class="adm-top-line">' +
+              '<span class="adm-kind adm-kind-' + (isJob ? 'job' : 'news') + '">' + (isJob ? '일자리' : '청년소식') + '</span>' +
+              '<span class="adm-top-title">' + esc(topItemTitle(it)) + '</span></div></div>' +
+            '<span class="adm-top-num"><b>' + fmtN(it.views) + '회</b>' +
+              (tv > 0 ? '<small>오늘 +' + fmtN(tv) + '</small>' : '') + '</span>' +
+          '</li>';
+        }).join('') + '</ol></div>';
+    }
+    return html;
+  }
+
   function adminCardBody (d) {
     if (!d) return '<p class="sheet-note">통계를 불러오는 중이에요…</p>';
     const t = d.today || {}, tot = d.total || {}, mem = d.members || {};
@@ -464,6 +538,7 @@
         '<li><span>가입자</span><b>' + fmtN(mem.count) + '명<small>오늘 +' + fmtN(mem.today) + '</small></b></li>' +
         '<li><span>게시글 · 댓글</span><b>' + fmtN(d.posts) + ' · ' + fmtN(d.comments) + '</b></li>' +
       '</ul>' +
+      topPostsHTML(d) +
       '<div class="adm-chart"><div class="adm-bars">' + bars + '</div>' +
         '<span class="adm-chart-cap">최근 7일 방문</span></div>' +
       (recent ? '<div class="adm-recent-wrap"><span class="adm-sub">최근 가입</span><ul class="adm-recent">' + recent + '</ul></div>' : '') +
@@ -2496,6 +2571,11 @@
 
     // 글 안의 동작 위임
     document.addEventListener('click', (e) => {
+      // v28: 일자리·청년소식 카드 클릭도 운영자 통계용으로 남긴다 (새 탭으로 열려도 요청은 나간다)
+      const jobHit = e.target.closest('[data-official]');
+      if (jobHit) logView('job', jobHit.dataset.official);
+      const newsHit = e.target.closest('[data-news]');
+      if (newsHit) logView('news', newsHit.dataset.news);
       const act = e.target.closest('[data-act]');
       if (!act) {
         // 본문을 눌러도 댓글이 펼쳐지게
